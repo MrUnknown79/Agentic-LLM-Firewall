@@ -1,0 +1,50 @@
+# Ignore Python virtual environment
+venv/
+env/
+ENV/
+
+# Ignore Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Ignore environment variables
+.env
+.env.local
+
+# Ignore database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Ignore log files
+*.log
+logs/
+*.log.*
+
+# Ignore model files (too large for git)
+models/*.gguf
+models/*.bin
+models/*.safetensors
+
+# Ignore data directories
+data/
+training_data/
+fine_tuned_weights/
+warning_data_sets/
+
+# Ignore OS files
+.DS_Store
+Thumbs.db
+
+# Ignore IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Ignore build artifacts
+build/
+dist/
+*.egg-info/

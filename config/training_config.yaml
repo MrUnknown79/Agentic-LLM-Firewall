@@ -1,0 +1,16 @@
+dataset:
+  max_length: 512
+lora:
+  lora_alpha: 16
+  lora_dropout: 0.1
+  r: 64
+  target_modules:
+  - q_proj
+  - v_proj
+model:
+  base_model: mistralai/Mistral-7B-Instruct-v0.2
+training:
+  batch_size: 4
+  gradient_accumulation_steps: 1
+  learning_rate: 0.0002
+  num_epochs: 1

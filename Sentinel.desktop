@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Sentinel Firewall
+Comment=Agentic LLM Firewall & Dashboard
+Exec="/home/hamza/Desktop/LLM Project /Firewall Structure /agentic-firewall/start_sentinel.sh"
+Icon=security-high
+Terminal=false
+Categories=System;Security;

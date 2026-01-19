@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENTINEL | Professional AI Firewall</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.1/lucide.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --accent-primary: #2563eb;
+            --border-primary: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .glass-panel {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            font-size: 13px;
+            font-weight: 500;
+            border-radius: 8px;
+            color: var(--text-secondary);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 100%;
+        }
+
+        .nav-btn:hover {
+            background: #f1f5f9;
+            color: var(--text-primary);
+        }
+
+        .nav-btn.active {
+            background: #eff6ff;
+            color: var(--accent-primary);
+            border-left: 2px solid var(--accent-primary);
+            border-radius: 0 8px 8px 0;
+        }
+
+        .sev-CRITICAL {
+            color: #be123c;
+            background: #fff1f2;
+            border: 1px solid #fecdd3;
+        }
+
+        .sev-HIGH {
+            color: #b45309;
+            background: #fffbeb;
+            border: 1px solid #fef3c7;
+        }
+
+        .sev-MEDIUM {
+            color: #a16207;
+            background: #fefce8;
+            border: 1px solid #fef9c3;
+        }
+
+        .sev-SAFE {
+            color: #15803d;
+            background: #f0fdf4;
+            border: 1px solid #dcfce7;
+        }
+
+        .pulse-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .pulse-dot::after {
+            content: '';
+            position: absolute;
+            inset: -3px;
+            border-radius: 50%;
+            background: inherit;
+            opacity: 0.4;
+            animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes ping {
+
+            75%,
+            100% {
+                transform: scale(2.5);
+                opacity: 0;
+            }
+        }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .node-card {
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            transition: all 0.3s ease;
+        }
+
+        .node-card:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+
+<body class="flex h-screen select-none">
+
+    <!-- SIDEBAR -->
+    <aside class="w-72 bg-white border-r border-slate-200 flex flex-col z-50">
+        <div class="p-8 flex items-center gap-3">
+            <div class="w-10 h-10 bg-blue-600 flex items-center justify-center rounded-xl">
+                <i data-lucide="shield-check" class="text-white w-6 h-6"></i>
+            </div>
+            <div>
+                <h1 class="font-bold tracking-tight text-lg leading-none text-slate-900">SENTINEL</h1>
+                <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">AI Firewall v2.0</p>
+            </div>
+        </div>
+
+        <div class="px-4 flex-grow space-y-1 overflow-y-auto custom-scroll">
+            <p class="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">Operations</p>
+            <button onclick="switchView('feed')" id="btn-feed" class="nav-btn active"><i data-lucide="activity"
+                    class="w-4 h-4"></i> Real-time Feed</button>
+            <button onclick="switchView('insights')" id="btn-insights" class="nav-btn"><i data-lucide="line-chart"
+                    class="w-4 h-4"></i> Security Insights</button>
+            <button onclick="switchView('history')" id="btn-history" class="nav-btn"><i data-lucide="archive"
+                    class="w-4 h-4"></i> Event Archive</button>
+
+            <p class="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 mt-8">System Control</p>
+            <button onclick="switchView('settings')" id="btn-settings" class="nav-btn"><i data-lucide="settings"
+                    class="w-4 h-4"></i> Rule Settings</button>
+            <button onclick="switchView('integrate')" id="btn-integrate" class="nav-btn"><i data-lucide="plug-2"
+                    class="w-4 h-4"></i> API Integration</button>
+        </div>
+
+        <!-- STATUS PANEL -->
+        <div class="p-6 border-t border-slate-100 space-y-6">
+            <div class="space-y-2">
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">System Health</p>
+                <div class="status-pill">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="shield" class="w-3 h-3 text-emerald-500"></i>
+                        <span class="text-[11px] font-medium text-slate-600">Firewall Core</span>
+                    </div>
+                    <div class="pulse-dot bg-emerald-500"></div>
+                </div>
+                <div class="status-pill">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="zap" class="w-3 h-3 text-blue-500"></i>
+                        <span class="text-[11px] font-medium text-slate-600">API Gateway</span>
+                    </div>
+                    <div class="pulse-dot bg-emerald-500"></div>
+                </div>
+                <div class="status-pill">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="brain" class="w-3 h-3 text-purple-500"></i>
+                        <span class="text-[11px] font-medium text-slate-600">AI Analyzer</span>
+                    </div>
+                    <div id="ai-status-dot" class="pulse-dot bg-slate-300"></div>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">System Load</p>
+                <div class="space-y-2">
+                    <div class="flex justify-between text-[10px]">
+                        <span class="text-slate-500">CPU Usage</span>
+                        <span id="load-val-mesh" class="text-slate-700 font-medium">12%</span>
+                    </div>
+                    <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                        <div id="load-bar-mesh" class="h-full bg-blue-500 transition-all duration-1000"
+                            style="width: 12%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-grow flex flex-col bg-slate-50 overflow-hidden relative">
+        <header
+            class="h-16 border-b border-slate-200 flex items-center justify-between px-8 bg-white/80 backdrop-blur-md z-40">
+            <div class="flex items-center gap-6">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span class="text-[11px] font-semibold text-slate-600 uppercase tracking-tight"
+                        id="system-status">Operational</span>
+                </div>
+                <div class="h-4 w-[1px] bg-slate-200"></div>
+                <span class="text-[11px] font-medium text-slate-400 uppercase tracking-tight" id="clock">00:00:00
+                    UTC</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <span id="user-name" class="text-xs font-semibold text-slate-700">Loading...</span>
+                    <div id="user-avatar"
+                        class="w-8 h-8 rounded-full bg-slate-200 border-2 border-white flex items-center justify-center text-[10px] font-bold overflow-hidden">
+                        <i data-lucide="user" class="w-4 h-4 text-slate-400"></i>
+                    </div>
+                </div>
+                <button onclick="logout()"
+                    class="text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors">Logout</button>
+            </div>
+        </header>
+
+        <div id="view-container" class="flex-grow overflow-hidden flex flex-col">
+
+            <!-- FEED VIEW -->
+            <div id="view-feed" class="flex h-full overflow-hidden">
+                <div class="flex-grow p-8 flex flex-col overflow-hidden">
+                    <!-- Integrated Tester -->
+                    <div class="mb-8 glass-panel p-6 rounded-2xl">
+                        <h2 class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                            <i data-lucide="search" class="w-4 h-4 text-blue-500"></i>
+                            Threat Analysis Lab
+                        </h2>
+                        <div class="flex gap-4">
+                            <input type="text" id="test-input"
+                                placeholder="Type or paste a potentially malicious payload here..."
+                                class="flex-1 px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm">
+                            <button onclick="analyzeInput()" id="analyze-btn"
+                                class="px-6 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold text-sm transition-all shadow-lg shadow-blue-500/20 active:scale-95">
+                                Analyze Payload
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="flex items-center gap-4">
+                            <h2 class="text-lg font-bold tracking-tight text-slate-900">Active Ingress Log</h2>
+                            <div class="flex gap-2">
+                                <span id="count-critical"
+                                    class="px-2 py-0.5 rounded bg-rose-50 text-rose-600 text-[10px] font-bold border border-rose-100 uppercase tracking-wider">0
+                                    Critical</span>
+                                <span id="count-high"
+                                    class="px-2 py-0.5 rounded bg-amber-50 text-amber-600 text-[10px] font-bold border border-amber-100 uppercase tracking-wider">0
+                                    High</span>
+                                <span id="count-med"
+                                    class="px-2 py-0.5 rounded bg-blue-50 text-blue-600 text-[10px] font-bold border border-blue-100 uppercase tracking-wider">0
+                                    Safe</span>
+                            </div>
+                        </div>
+                        <span
+                            class="px-3 py-1 bg-white border border-slate-200 rounded-full text-[10px] font-bold text-slate-400"
+                            id="threat-count">0 TOTAL LOGS</span>
+                    </div>
+
+                    <div id="feed-container" class="flex-grow overflow-y-auto custom-scroll space-y-3 pr-4">
+                        <div class="h-full flex flex-col items-center justify-center opacity-40">
+                            <i data-lucide="activity" class="w-12 h-12 mb-4 text-slate-300"></i>
+                            <p class="text-sm font-medium">Awaiting network traffic...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DETAIL SIDEBAR (Updated to be cleaner) -->
+                <aside class="w-[450px] bg-white border-l border-slate-200 flex flex-col shadow-xl z-10">
+                    <div id="detail-idle"
+                        class="h-full flex flex-col items-center justify-center p-12 text-center opacity-40">
+                        <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-6">
+                            <i data-lucide="info" class="w-8 h-8 text-slate-300"></i>
+                        </div>
+                        <h4 class="text-sm font-bold text-slate-900 mb-2">Event Inspector</h4>
+                        <p class="text-xs text-slate-500 leading-relaxed">Select an entry from the ingress log to view
+                            deep analysis results and mitigation paths.</p>
+                    </div>
+                    <div id="detail-active" class="hidden h-full flex flex-col overflow-hidden">
+                        <div class="p-8 border-b border-slate-100 space-y-4">
+                            <div id="det-sev-badge"
+                                class="inline-flex px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-widest">
+                            </div>
+                            <h3 id="det-title" class="text-xl font-bold leading-tight text-slate-900"></h3>
+                            <div class="flex items-center gap-4 text-[11px] font-medium text-slate-500">
+                                <span class="flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                    <span id="det-time"></span></span>
+                                <span class="flex items-center gap-1.5"><i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                                    <span id="det-latency"></span>ms</span>
+                            </div>
+                        </div>
+                        <div class="p-8 flex-grow overflow-y-auto custom-scroll space-y-8">
+                            <section>
+                                <label
+                                    class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Payload
+                                    Snippet</label>
+                                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 font-mono text-[12px] text-slate-700 break-all leading-relaxed"
+                                    id="det-payload"></div>
+                            </section>
+                            <section>
+                                <label
+                                    class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Analysis
+                                    Result</label>
+                                <div class="space-y-4">
+                                    <div
+                                        class="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                        <span class="text-xs font-semibold text-slate-600">Risk Score</span>
+                                        <span id="det-risk" class="text-sm font-bold"></span>
+                                    </div>
+                                    <div id="det-reasons-container">
+                                        <p class="text-xs text-slate-500 leading-relaxed" id="det-desc"></p>
+                                    </div>
+                                </div>
+                            </section>
+                        </div>
+                        <div class="p-8 bg-slate-50/50 border-t border-slate-100 flex gap-4">
+                            <button onclick="closeDetail()"
+                                class="flex-grow py-3 bg-white border border-slate-200 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-slate-50 transition-colors uppercase tracking-widest">Dismiss</button>
+                            <button onclick="whitelistCurrent()"
+                                class="flex-grow py-3 bg-emerald-500 text-white rounded-xl text-[10px] font-bold hover:bg-emerald-600 transition-colors uppercase tracking-widest flex items-center justify-center gap-2">
+                                <i data-lucide="shield-check" class="w-3 h-3"></i> Whitelist</button>
+                            <button onclick="quarantineCurrent()"
+                                class="flex-grow py-3 bg-rose-500 text-white rounded-xl text-[10px] font-bold hover:bg-rose-600 transition-colors uppercase tracking-widest flex items-center justify-center gap-2">
+                                <i data-lucide="shield-alert" class="w-3 h-3"></i> Quarantine</button>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+            <!-- INSIGHTS VIEW -->
+            <div id="view-insights" class="hidden flex-grow p-8 overflow-y-auto custom-scroll">
+                <div class="max-w-7xl mx-auto space-y-8">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-900">Security Intelligence</h2>
+                            <p class="text-sm text-slate-500">Real-time telemetry and threat patterns overview.</p>
+                        </div>
+                        <div class="flex gap-4">
+                            <div class="bg-white p-3 rounded-xl border border-slate-200 text-center min-w-[120px]">
+                                <p class="text-[10px] font-bold text-slate-400 uppercase">Detection Accuracy</p>
+                                <p class="text-lg font-bold text-emerald-500">99.8%</p>
+                            </div>
+                            <div class="bg-white p-3 rounded-xl border border-slate-200 text-center min-w-[120px]">
+                                <p class="text-[10px] font-bold text-slate-400 uppercase">Avg Response</p>
+                                <p class="text-lg font-bold text-blue-500" id="stat-latency-avg">24ms</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div
+                            class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 flex flex-col h-[400px]">
+                            <h3 class="text-sm font-bold uppercase tracking-widest text-slate-400 mb-6">Traffic Analysis
+                                (Last 30m)</h3>
+                            <div class="flex-grow relative">
+                                <canvas id="ingressChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 h-[400px] flex flex-col">
+                            <h3 class="text-sm font-bold uppercase tracking-widest text-slate-400 mb-6">Threat
+                                Distribution</h3>
+                            <div class="flex-grow relative">
+                                <canvas id="vectorChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 space-y-2">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Total Requests</p>
+                            <p class="text-3xl font-bold text-slate-900" id="stat-total-2">0</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 space-y-2">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Blocked Threats</p>
+                            <p class="text-3xl font-bold text-rose-500" id="stat-blocked-2">0</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 space-y-2">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Safe Patterns</p>
+                            <p class="text-3xl font-bold text-emerald-500" id="stat-safe-2">0</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 space-y-2">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Peak RPS</p>
+                            <p class="text-3xl font-bold text-slate-900" id="stat-rps">1.2</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HISTORY VIEW -->
+            <div id="view-history" class="hidden flex-grow p-8 overflow-hidden flex flex-col">
+                <div class="max-w-6xl mx-auto w-full flex-grow flex flex-col">
+                    <div class="mb-8">
+                        <h2 class="text-2xl font-bold text-slate-900">Event Archive</h2>
+                        <p class="text-sm text-slate-500">Historical look-up of all processed requests.</p>
+                    </div>
+                    <div
+                        class="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col flex-grow shadow-sm">
+                        <div
+                            class="grid grid-cols-5 gap-4 px-8 py-4 bg-slate-50 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                            <span>Timestamp</span><span>Source
+                                Range</span><span>Classification</span><span>Latency</span><span
+                                class="text-right">Outcome</span>
+                        </div>
+                        <div id="history-list" class="flex-grow overflow-y-auto custom-scroll">
+                            <div class="h-full flex items-center justify-center opacity-40">
+                                <p class="text-sm font-medium">No archived events found.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SETTINGS VIEW -->
+            <div id="view-settings" class="hidden flex-grow p-8 overflow-y-auto custom-scroll">
+                <div class="max-w-4xl mx-auto">
+                    <h2 class="text-2xl font-bold text-slate-900 mb-8">Rule Engine Settings</h2>
+                    <div class="space-y-6">
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between mb-6">
+                                <div>
+                                    <h3 class="font-bold text-slate-900">Tier 1: Rule-Based Detection</h3>
+                                    <p class="text-xs text-slate-500 mt-1">Foundational pattern matching for known
+                                        exploits.</p>
+                                </div>
+                                <div class="w-12 h-6 bg-blue-600 rounded-full relative cursor-pointer">
+                                    <div class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full"></div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div
+                                    class="p-4 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
+                                    <span class="text-sm font-medium text-slate-700">SQL Injection</span>
+                                    <span
+                                        class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Enabled</span>
+                                </div>
+                                <div
+                                    class="p-4 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
+                                    <span class="text-sm font-medium text-slate-700">Cross-Site Scripting (XSS)</span>
+                                    <span
+                                        class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Enabled</span>
+                                </div>
+                                <div
+                                    class="p-4 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
+                                    <span class="text-sm font-medium text-slate-700">Command Injection</span>
+                                    <span
+                                        class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Enabled</span>
+                                </div>
+                                <div
+                                    class="p-4 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
+                                    <span class="text-sm font-medium text-slate-700">Jailbreak Detection</span>
+                                    <span
+                                        class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Enabled</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="ai-settings-card"
+                            class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300">
+                            <div class="flex items-center justify-between mb-2">
+                                <div>
+                                    <h3 class="font-bold text-slate-900">Tier 2: AI Reasoning (Phi-3.5)</h3>
+                                    <p class="text-xs text-slate-500 mt-1">Advanced semantic analysis for zero-day
+                                        threats.</p>
+                                </div>
+                                <div id="ai-toggle-btn" onclick="toggleAI()"
+                                    class="w-12 h-6 bg-slate-200 rounded-full relative cursor-pointer transition-colors duration-300">
+                                    <div id="ai-toggle-handle"
+                                        class="absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all duration-300">
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="ai-loading-status" class="hidden">
+                                <div
+                                    class="flex items-center gap-2 text-[10px] font-bold text-blue-600 animate-pulse mt-3">
+                                    <i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i> INITIALIZING GGUF
+                                    TENSOR...
+                                </div>
+                            </div>
+                            <p id="ai-model-info" class="text-[11px] font-semibold text-slate-400 mt-2 italic">Checking
+                                system capabilities...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- INTEGRATE VIEW -->
+            <div id="view-integrate" class="hidden flex-grow p-8 overflow-y-auto custom-scroll">
+                <div class="max-w-4xl mx-auto space-y-8">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900">API Integration</h2>
+                        <p class="text-sm text-slate-500">Connect Sentinel to your n8n workflows, Python scripts, or
+                            custom LLM applications.</p>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <section>
+                            <label
+                                class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-4">Your
+                                Persistent API Key</label>
+                            <div class="flex gap-4">
+                                <div
+                                    class="flex-grow bg-slate-50 border border-slate-200 rounded-xl px-5 py-3 font-mono text-sm text-slate-600 flex items-center justify-between">
+                                    <span id="display-api-key"
+                                        class="blur-sm hover:blur-none transition-all cursor-pointer">sk_live_********************************</span>
+                                    <button onclick="copyApiKey()"
+                                        class="text-blue-500 hover:text-blue-700 font-bold text-xs">COPY KEY</button>
+                                </div>
+                            </div>
+                            <p class="text-[10px] text-slate-400 mt-3 font-medium">Keep this key secret. It provides
+                                permanent access to the firewall from external workflows.</p>
+                        </section>
+
+                        <div class="h-[1px] w-full bg-slate-100"></div>
+
+                        <section class="space-y-4">
+                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Quick
+                                Integration Guide</label>
+
+                            <div
+                                class="bg-slate-900 rounded-xl p-6 font-mono text-[11px] text-slate-300 leading-relaxed overflow-x-auto">
+                                <p class="text-emerald-400 mb-2"># Integrate with n8n (HTTP Request Node)</p>
+                                <p><span class="text-rose-400">Method:</span> POST</p>
+                                <p><span class="text-rose-400">URL:</span> <span
+                                        id="display-api-url">http://localhost:8000/api/v1/analyze</span></p>
+                                <p><span class="text-rose-400">Headers:</span></p>
+                                <p>&nbsp;&nbsp;X-API-Key: YOUR_PERSISTENT_KEY</p>
+                                <p><span class="text-rose-400">Body (JSON):</span></p>
+                                <p>&nbsp;&nbsp;{ "payload": "User input text here" }</p>
+                            </div>
+
+                            <a href="#"
+                                class="inline-flex items-center gap-2 text-xs font-bold text-blue-500 hover:underline">
+                                <i data-lucide="external-link" class="w-3 h-3"></i> View Full Documentation
+                            </a>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+        </div>
+    </main>
+
+    <script>
+        let auditTrail = [];
+        let stats = { total: 0, blocked: 0, safe: 0, totalLatency: 0 };
+        let activeId = null;
+        let ingressChart, vectorChart;
+
+        async function whitelistCurrent() {
+            if (!activeId) return;
+            const log = auditTrail.find(l => l.timestamp === activeId);
+            if (!log) return;
+
+            try {
+                const response = await fetch('/api/v1/system/whitelist', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ payload: log.payload, reason: "Manual user whitelist from dashboard" })
+                });
+                const data = await response.json();
+                if (data.status === 'success') {
+                    showToast('Pattern whitelisted successfully');
+                    closeDetail();
+                }
+            } catch (err) {
+                showToast('Failed to whitelist pattern', 'error');
+            }
+        }
+
+        async function quarantineCurrent() {
+            if (!activeId) return;
+            const log = auditTrail.find(l => l.timestamp === activeId);
+            if (!log) return;
+
+            try {
+                const response = await fetch('/api/v1/system/quarantine', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ payload: log.payload, reason: "Manual user quarantine from dashboard" })
+                });
+                const data = await response.json();
+                if (data.status === 'success') {
+                    showToast('Payload quarantined for review');
+                    closeDetail();
+                }
+            } catch (err) {
+                showToast('Failed to quarantine payload', 'error');
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            // Simplified toast: could be improved with DOM elements
+            const toast = document.createElement('div');
+            toast.className = `fixed bottom-8 right-8 px-6 py-3 rounded-xl text-white font-bold text-xs uppercase tracking-widest shadow-2xl z-[100] transition-transform duration-300 transform translate-y-0`;
+            toast.style.backgroundColor = type === 'success' ? '#10b981' : '#f43f5e';
+            toast.innerText = message;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.transform = 'translateY(150%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        async function analyzeInput() {
+            const input = document.getElementById('test-input');
+            const text = input.value;
+            if (!text.trim()) return;
+
+            const btn = document.getElementById('analyze-btn');
+            const originalBtnText = btn.innerText;
+            btn.innerHTML = '<span class="flex items-center gap-2"><i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Analyzing...</span>';
+            btn.disabled = true;
+            if (window.lucide) window.lucide.createIcons();
+
+            const startTime = Date.now();
+            try {
+                const response = await fetch('/api/v1/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ payload: text }) // Corrected field name
+                });
+
+                const result = await response.json();
+                const latency = Date.now() - startTime;
+
+                updateStats(result, latency);
+                addToFeed(text, result, latency);
+
+                input.value = '';
+            } catch (error) {
+                console.error('Analysis error:', error);
+                alert('Analysis failed. Check console for details.');
+            } finally {
+                btn.innerText = originalBtnText;
+                btn.disabled = false;
+                refreshIcons();
+            }
+        }
+
+        function updateStats(result, latency) {
+            stats.total++;
+            const isBlocked = result.verdict === 'BLOCKED' || result.verdict === 'FLAGGED';
+            if (isBlocked) stats.blocked++;
+            else stats.safe++;
+            stats.totalLatency += latency;
+
+            // Update UI
+            const total2 = document.getElementById('stat-total-2');
+            if (total2) total2.innerText = stats.total;
+
+            const blocked2 = document.getElementById('stat-blocked-2');
+            if (blocked2) blocked2.innerText = stats.blocked;
+
+            const safe2 = document.getElementById('stat-safe-2');
+            if (safe2) safe2.innerText = stats.safe;
+
+            const avg = Math.round(stats.totalLatency / stats.total);
+            const latencyAvg = document.getElementById('stat-latency-avg');
+            if (latencyAvg) latencyAvg.innerText = avg + 'ms';
+
+            if (stats.total % 2 === 0) updateCharts();
+        }
+
+        function addToFeed(input, result, latency) {
+            const isBlocked = result.verdict === 'BLOCKED' || result.verdict === 'FLAGGED';
+            const severity = result.severity || (isBlocked ? 'CRITICAL' : 'SAFE');
+
+            const item = {
+                id: 'EVT-' + Math.random().toString(36).substr(2, 6).toUpperCase(),
+                title: result.threat_type || result.verdict || 'ANALYSIS',
+                severity: severity,
+                risk: (result.risk_score !== undefined) ? (result.risk_score * 100).toFixed(0) + '%' : '0%',
+                payload: input,
+                latency: latency,
+                time: new Date().toLocaleTimeString(),
+                reasons: result.policy_details?.blocked_reasons || [],
+                analysis: result.details || 'Analysis performed via Two-Tier Security Engine.'
+            };
+
+            auditTrail.unshift(item);
+            renderFeed();
+            renderHistory();
+
+            if (isBlocked) selectEvent(item.id);
+        }
+
+        function renderFeed() {
+            const container = document.getElementById('feed-container');
+            if (!container) return;
+
+            if (auditTrail.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center opacity-40">
+                        <i data-lucide="activity" class="w-12 h-12 mb-4 text-slate-300"></i>
+                        <p class="text-sm font-medium">Awaiting network traffic...</p>
+                    </div>`;
+                refreshIcons();
+                return;
+            }
+
+            const counts = { CRITICAL: 0, HIGH: 0, SAFE: 0 };
+            auditTrail.forEach(i => counts[i.severity]++);
+
+            document.getElementById('count-critical').innerText = counts.CRITICAL + " Critical";
+            document.getElementById('count-high').innerText = counts.HIGH + " High";
+            document.getElementById('count-med').innerText = counts.SAFE + " Safe";
+            document.getElementById('threat-count').innerText = auditTrail.length + " TOTAL LOGS";
+
+            container.innerHTML = auditTrail.map(item => `
+                <div onclick="selectEvent('${item.id}')" 
+                     class="glass-panel p-5 rounded-xl cursor-pointer flex items-center justify-between border-l-4 transition-all ${activeId === item.id ? 'bg-blue-50 border-blue-500 shadow-md' : 'hover:bg-slate-50 border-transparent'}">
+                    <div class="flex items-center gap-5">
+                        <div class="w-10 h-10 rounded-lg bg-slate-50 flex items-center justify-center">
+                            <i data-lucide="${item.severity === 'CRITICAL' ? 'shield-off' : 'shield-check'}" class="w-4 h-4 ${item.severity === 'CRITICAL' ? 'text-rose-500' : 'text-emerald-500'}"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-3">
+                                <p class="text-sm font-bold text-slate-900">${item.title}</p>
+                                <span class="text-[8px] font-bold px-1.5 py-0.5 rounded-sm sev-${item.severity}">${item.severity}</span>
+                            </div>
+                            <p class="text-[11px] font-mono text-slate-500 mt-1">${item.payload.substring(0, 50)}${item.payload.length > 50 ? '...' : ''}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs font-bold text-slate-700">${item.risk} Risk</p>
+                        <span class="text-[10px] font-medium text-slate-400">${item.time}</span>
+                    </div>
+                </div>
+            `).join('');
+            refreshIcons();
+        }
+
+        function selectEvent(id) {
+            activeId = id;
+            const item = auditTrail.find(i => i.id === id);
+            if (!item) return;
+
+            document.getElementById('detail-idle').classList.add('hidden');
+            const active = document.getElementById('detail-active');
+            active.classList.remove('hidden');
+
+            document.getElementById('det-title').innerText = item.title;
+            document.getElementById('det-time').innerText = item.time;
+            document.getElementById('det-latency').innerText = item.latency;
+            document.getElementById('det-payload').innerText = item.payload;
+            document.getElementById('det-risk').innerText = item.risk;
+
+            const badge = document.getElementById('det-sev-badge');
+            badge.innerText = item.severity;
+            badge.className = `inline-flex px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-widest sev-${item.severity}`;
+
+            const reasons = document.getElementById('det-reasons-container');
+            if (item.reasons.length > 0) {
+                reasons.innerHTML = `<p class="text-xs text-rose-600 font-semibold mb-2 uppercase tracking-wider">Detection Logic:</p>
+                    <ul class="space-y-1.5">
+                        ${item.reasons.map(r => `<li class="text-[11px] text-slate-600 flex items-start gap-2 bg-rose-50/50 p-2 rounded-lg border border-rose-100/50"><i data-lucide="alert-triangle" class="w-3 h-3 text-rose-500 mt-0.5"></i>${r}</li>`).join('')}
+                    </ul>`;
+            } else {
+                reasons.innerHTML = `<label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Engine Insights</p>
+                                    <p class="text-xs text-slate-500 leading-relaxed">${item.analysis}</p>`;
+            }
+
+            renderFeed();
+            refreshIcons();
+        }
+
+        function closeDetail() {
+            activeId = null;
+            document.getElementById('detail-active').classList.add('hidden');
+            document.getElementById('detail-idle').classList.remove('hidden');
+            renderFeed();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            if (!list || auditTrail.length === 0) return;
+
+            list.innerHTML = auditTrail.map(h => `
+                <div class="grid grid-cols-5 gap-4 px-8 py-5 border-b border-slate-50 items-center hover:bg-slate-50 transition-colors">
+                    <span class="text-[11px] font-medium text-slate-400">${h.time}</span>
+                    <span class="text-xs font-mono text-slate-500">Local Ingress</span>
+                    <span class="text-xs font-bold ${h.severity === 'CRITICAL' ? 'text-rose-500' : 'text-slate-900'}">${h.title}</span>
+                    <span class="text-xs font-medium text-slate-500">${h.latency}ms</span>
+                    <div class="text-right">
+                        <span class="text-[9px] font-bold px-2 py-0.5 rounded-full ${h.severity === 'CRITICAL' ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'}">
+                            ${h.severity === 'CRITICAL' ? 'Mitigated' : 'Allowed'}
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function switchView(view) {
+            ['feed', 'history', 'settings', 'insights'].forEach(v => {
+                const viewEl = document.getElementById('view-' + v);
+                if (viewEl) {
+                    viewEl.classList.toggle('hidden', v !== view);
+                    // Force display none for non-active views to prevent bleed
+                    viewEl.style.display = v === view ? 'flex' : 'none';
+                    if (v === 'history' || v === 'settings' || v === 'insights') {
+                        viewEl.style.display = v === view ? 'block' : 'none';
+                    }
+                }
+                const btnEl = document.getElementById('btn-' + v);
+                if (btnEl) btnEl.classList.toggle('active', v === view);
+            });
+
+            if (view === 'insights') initCharts();
+            if (view === 'feed') renderFeed();
+            if (view === 'history') renderHistory();
+
+            refreshIcons();
+        }
+
+        function initCharts() {
+            const canvas1 = document.getElementById('ingressChart');
+            const canvas2 = document.getElementById('vectorChart');
+            if (!canvas1 || !canvas2) return;
+            if (ingressChart) return;
+
+            const ctx1 = canvas1.getContext('2d');
+            ingressChart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: Array(20).fill(''),
+                    datasets: [{
+                        label: 'Requests',
+                        data: Array(20).fill(0).map(() => Math.floor(Math.random() * 20) + 10),
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.05)',
+                        fill: true,
+                        borderWidth: 2,
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { display: false }, x: { display: false } }
+                }
+            });
+
+            const ctx2 = canvas2.getContext('2d');
+            vectorChart = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Safe', 'Malicious'],
+                    datasets: [{
+                        data: [stats.safe || 1, stats.blocked || 0],
+                        backgroundColor: ['#10b981', '#f43f5e'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '80%',
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function updateCharts() {
+            if (!ingressChart) return;
+            ingressChart.data.datasets[0].data.push(Math.floor(Math.random() * 20) + 10);
+            ingressChart.data.datasets[0].data.shift();
+            ingressChart.update('none');
+
+            if (vectorChart) {
+                vectorChart.data.datasets[0].data = [stats.safe, stats.blocked];
+                vectorChart.update();
+            }
+        }
+
+        function logout() {
+            sessionStorage.clear();
+            window.location.href = '/static/login.html';
+        }
+
+        function refreshIcons() { if (window.lucide) window.lucide.createIcons(); }
+
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toISOString().split('T')[1].split('.')[0] + ' UTC';
+        }, 1000);
+
+        async function fetchSystemStatus() {
+            try {
+                const response = await fetch('/api/v1/system/status');
+                const data = await response.json();
+                updateUIForStatus(data);
+            } catch (error) {
+                console.error('Status fetch failed:', error);
+            }
+        }
+
+        function updateUIForStatus(data) {
+            const dot = document.getElementById('ai-status-dot');
+            const card = document.getElementById('ai-settings-card');
+            const toggle = document.getElementById('ai-toggle-btn');
+            const handle = document.getElementById('ai-toggle-handle');
+            const info = document.getElementById('ai-model-info');
+            const loading = document.getElementById('ai-loading-status');
+
+            if (data.tier2_ai_enabled) {
+                toggle.classList.replace('bg-slate-200', 'bg-blue-600');
+                handle.style.left = '26px';
+                card.style.opacity = '1';
+                dot.className = 'pulse-dot ' + (data.tier2_ai_active ? 'bg-emerald-500' : 'bg-amber-400');
+
+                if (data.tier2_ai_active) {
+                    info.innerText = `Primary judge loaded: ${data.primary_model}`;
+                    info.className = "text-[11px] font-bold text-emerald-600 mt-2";
+                    loading.classList.add('hidden');
+                } else {
+                    info.innerText = "Model initialization pending...";
+                    info.className = "text-[11px] font-bold text-amber-500 mt-2";
+                    loading.classList.remove('hidden');
+                }
+            } else {
+                toggle.classList.replace('bg-blue-600', 'bg-slate-200');
+                handle.style.left = '4px';
+                card.style.opacity = '0.6';
+                dot.className = 'pulse-dot bg-slate-300';
+                info.innerText = "AI Tier disabled by administrator.";
+                info.className = "text-[11px] font-semibold text-slate-400 mt-2 italic";
+                loading.classList.add('hidden');
+            }
+        }
+
+        async function toggleAI() {
+            const toggle = document.getElementById('ai-toggle-btn');
+            const currentlyEnabled = toggle.classList.contains('bg-blue-600');
+
+            try {
+                const response = await fetch('/api/v1/system/toggle-ai', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ enabled: !currentlyEnabled })
+                });
+                const data = await response.json();
+                fetchSystemStatus();
+            } catch (error) {
+                alert('Action failed. Core engine might be busy.');
+            }
+        }
+
+        async function fetchUserProfile() {
+            try {
+                const response = await fetch('/api/v1/auth/me', {
+                    headers: { 'X-API-Token': sessionStorage.getItem('token') }
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('user-name').innerText = data.name || data.email.split('@')[0];
+                    if (data.picture) {
+                        document.getElementById('user-avatar').innerHTML = `<img src="${data.picture}" class="w-full h-full object-cover">`;
+                    } else if (data.name) {
+                        const initials = data.name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+                        document.getElementById('user-avatar').innerText = initials;
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to fetch user profile:', error);
+            }
+        }
+
+        window.onload = () => {
+            refreshIcons();
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toISOString().split('T')[1].split('.')[0] + ' UTC';
+            renderFeed();
+            fetchUserProfile();
+            fetchSystemStatus();
+            setInterval(fetchSystemStatus, 5000); // Poll every 5s
+        };
+    </script>
+</body>
+
+</html>

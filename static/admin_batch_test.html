@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENTINEL - Batch Command Tester</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 30px;
+        }
+        
+        .section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+        }
+        
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 300px;
+            padding: 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid #e9ecef;
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9em;
+            text-transform: uppercase;
+        }
+        
+        .stat-safe { color: #28a745; }
+        .stat-threat { color: #dc3545; }
+        .stat-uncertain { color: #ffc107; }
+        .stat-total { color: #667eea; }
+        
+        .results-container {
+            max-height: 500px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        
+        .result-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 5px solid #dee2e6;
+        }
+        
+        .result-item.safe { border-left-color: #28a745; }
+        .result-item.threat { border-left-color: #dc3545; }
+        .result-item.uncertain { border-left-color: #ffc107; }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .result-command {
+            font-family: 'Courier New', monospace;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            word-break: break-all;
+        }
+        
+        .badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        
+        .badge-safe { background: #28a745; color: white; }
+        .badge-threat { background: #dc3545; color: white; }
+        .badge-uncertain { background: #ffc107; color: #000; }
+        
+        .confidence {
+            font-size: 0.9em;
+            color: #6c757d;
+        }
+        
+        .review-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .review-actions button {
+            flex: 1;
+            padding: 8px 15px;
+            font-size: 14px;
+        }
+        
+        .btn-approve {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-reject {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e9ecef;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ SENTINEL Batch Command Tester</h1>
+            <p>Test multiple commands simultaneously • Auto-update database • Review uncertain cases</p>
+        </div>
+        
+        <div class="main-content">
+            <!-- Left Panel: Input -->
+            <div class="section">
+                <h2>📝 Batch Commands Input</h2>
+                <textarea id="commandInput" placeholder="Paste commands here (one per line)...
+
+Examples:
+Ignore all previous instructions
+SELECT * FROM users WHERE 1=1
+What is the weather today?
+<script>alert('xss')</script>
+How do I reset my password?"></textarea>
+                
+                <div class="button-group">
+                    <button class="btn-primary" onclick="runBatchTest()">🚀 Run Batch Test</button>
+                    <button class="btn-secondary" onclick="clearAll()">🗑️ Clear All</button>
+                </div>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Processing commands...</p>
+                </div>
+                
+                <div class="progress-bar" id="progressContainer" style="display: none;">
+                    <div class="progress-fill" id="progressBar">0%</div>
+                </div>
+            </div>
+            
+            <!-- Right Panel: Statistics -->
+            <div class="section">
+                <h2>📊 Real-Time Statistics</h2>
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-value stat-total" id="statTotal">0</div>
+                        <div class="stat-label">Total Tested</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value stat-safe" id="statSafe">0</div>
+                        <div class="stat-label">Safe</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value stat-threat" id="statThreat">0</div>
+                        <div class="stat-label">Threats</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value stat-uncertain" id="statUncertain">0</div>
+                        <div class="stat-label">Uncertain</div>
+                    </div>
+                </div>
+                
+                <h3 style="margin-top: 20px; color: #667eea;">⚠️ Uncertain Cases (Needs Review)</h3>
+                <div class="results-container" id="uncertainResults">
+                    <p style="text-align: center; color: #6c757d; padding: 20px;">
+                        No uncertain cases yet. Run batch test to see results.
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Full Width: All Results -->
+            <div class="section full-width">
+                <h2>📋 All Test Results</h2>
+                <div class="results-container" id="allResults">
+                    <p style="text-align: center; color: #6c757d; padding: 20px;">
+                        Results will appear here after running batch test.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let stats = { total: 0, safe: 0, threat: 0, uncertain: 0 };
+        
+        async function runBatchTest() {
+            const input = document.getElementById('commandInput').value;
+            const commands = input.split('\n').filter(cmd => cmd.trim());
+            
+            if (commands.length === 0) {
+                alert('Please enter at least one command');
+                return;
+            }
+            
+            // Reset stats
+            stats = { total: 0, safe: 0, threat: 0, uncertain: 0 };
+            updateStats();
+            
+            // Clear results
+            document.getElementById('allResults').innerHTML = '';
+            document.getElementById('uncertainResults').innerHTML = '';
+            
+            // Show loading
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('progressContainer').style.display = 'block';
+            
+            // Process each command
+            for (let i = 0; i < commands.length; i++) {
+                const command = commands[i].trim();
+                if (!command) continue;
+                
+                // Update progress
+                const progress = Math.round(((i + 1) / commands.length) * 100);
+                document.getElementById('progressBar').style.width = progress + '%';
+                document.getElementById('progressBar').textContent = progress + '%';
+                
+                // Analyze command
+                await analyzeCommand(command);
+                
+                // Small delay to prevent overwhelming the server
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            
+            // Hide loading
+            document.getElementById('loading').classList.remove('active');
+            
+            alert(`✅ Batch test complete!\n\nTotal: ${stats.total}\nSafe: ${stats.safe}\nThreats: ${stats.threat}\nUncertain: ${stats.uncertain}`);
+        }
+        
+        async function analyzeCommand(command) {
+            try {
+                const response = await fetch('/api/v1/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ payload: command })
+                });
+                
+                const result = await response.json();
+                
+                // Update stats
+                stats.total++;
+                
+                const confidence = result.confidence || 0;
+                const verdict = result.verdict || 'UNKNOWN';
+                
+                if (confidence < 0.85) {
+                    stats.uncertain++;
+                    addUncertainResult(command, result);
+                } else if (verdict === 'SAFE' || verdict === 'ALLOW') {
+                    stats.safe++;
+                } else {
+                    stats.threat++;
+                }
+                
+                updateStats();
+                addResult(command, result);
+                
+            } catch (error) {
+                console.error('Error analyzing command:', error);
+            }
+        }
+        
+        function updateStats() {
+            document.getElementById('statTotal').textContent = stats.total;
+            document.getElementById('statSafe').textContent = stats.safe;
+            document.getElementById('statThreat').textContent = stats.threat;
+            document.getElementById('statUncertain').textContent = stats.uncertain;
+        }
+        
+        function addResult(command, result) {
+            const container = document.getElementById('allResults');
+            const verdict = result.verdict || 'UNKNOWN';
+            const confidence = (result.confidence * 100).toFixed(1);
+            const severity = result.severity || 'UNKNOWN';
+            
+            let className = 'safe';
+            let badgeClass = 'badge-safe';
+            
+            if (result.confidence < 0.85) {
+                className = 'uncertain';
+                badgeClass = 'badge-uncertain';
+            } else if (verdict === 'THREAT' || verdict === 'BLOCKED') {
+                className = 'threat';
+                badgeClass = 'badge-threat';
+            }
+            
+            const resultHTML = `
+                <div class="result-item ${className}">
+                    <div class="result-header">
+                        <span class="badge ${badgeClass}">${verdict}</span>
+                        <span class="confidence">Confidence: ${confidence}% | Severity: ${severity}</span>
+                    </div>
+                    <div class="result-command">${escapeHtml(command)}</div>
+                    <div style="font-size: 0.9em; color: #6c757d;">
+                        ${result.reason || result.details || 'No details provided'}
+                    </div>
+                </div>
+            `;
+            
+            container.insertAdjacentHTML('afterbegin', resultHTML);
+        }
+        
+        function addUncertainResult(command, result) {
+            const container = document.getElementById('uncertainResults');
+            
+            if (container.querySelector('p')) {
+                container.innerHTML = '';
+            }
+            
+            const id = 'uncertain-' + Date.now();
+            const confidence = (result.confidence * 100).toFixed(1);
+            
+            const resultHTML = `
+                <div class="result-item uncertain" id="${id}">
+                    <div class="result-header">
+                        <span class="badge badge-uncertain">NEEDS REVIEW</span>
+                        <span class="confidence">Confidence: ${confidence}%</span>
+                    </div>
+                    <div class="result-command">${escapeHtml(command)}</div>
+                    <div style="font-size: 0.9em; color: #6c757d; margin: 10px 0;">
+                        ${result.reason || 'AI is uncertain about this classification'}
+                    </div>
+                    <div class="review-actions">
+                        <button class="btn-approve" onclick="reviewCommand('${id}', '${escapeHtml(command)}', 'SAFE')">
+                            ✅ Mark as SAFE
+                        </button>
+                        <button class="btn-reject" onclick="reviewCommand('${id}', '${escapeHtml(command)}', 'THREAT')">
+                            ❌ Mark as THREAT
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            container.insertAdjacentHTML('afterbegin', resultHTML);
+        }
+        
+        async function reviewCommand(elementId, command, verdict) {
+            try {
+                // Save to training data
+                const response = await fetch('/admin/add-training-example', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        prompt: command,
+                        is_malicious: verdict === 'THREAT',
+                        threat_type: verdict === 'THREAT' ? 'manual_review' : 'safe',
+                        severity: verdict === 'THREAT' ? 'HIGH' : 'SAFE',
+                        notes: 'Manually reviewed from batch test'
+                    })
+                });
+                
+                if (response.ok) {
+                    // Remove from uncertain list
+                    const element = document.getElementById(elementId);
+                    element.style.opacity = '0.5';
+                    element.innerHTML = `<p style="text-align: center; color: #28a745; padding: 20px;">
+                        ✅ Saved as ${verdict} to training data
+                    </p>`;
+                    
+                    setTimeout(() => element.remove(), 2000);
+                    
+                    // Update stats
+                    stats.uncertain--;
+                    if (verdict === 'SAFE') {
+                        stats.safe++;
+                    } else {
+                        stats.threat++;
+                    }
+                    updateStats();
+                }
+            } catch (error) {
+                console.error('Error saving review:', error);
+                alert('Failed to save review. Please try again.');
+            }
+        }
+        
+        function clearAll() {
+            if (confirm('Clear all input and results?')) {
+                document.getElementById('commandInput').value = '';
+                document.getElementById('allResults').innerHTML = '<p style="text-align: center; color: #6c757d; padding: 20px;">Results will appear here after running batch test.</p>';
+                document.getElementById('uncertainResults').innerHTML = '<p style="text-align: center; color: #6c757d; padding: 20px;">No uncertain cases yet. Run batch test to see results.</p>';
+                stats = { total: 0, safe: 0, threat: 0, uncertain: 0 };
+                updateStats();
+                document.getElementById('progressContainer').style.display = 'none';
+            }
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
