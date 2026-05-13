@@ -67,29 +67,60 @@ async def add_security_headers(request: Request, call_next):
 app.include_router(api_v1_router, prefix="/api/v1", tags=["API v1"])
 app.include_router(admin_router, tags=["Admin"])
 
-# Mount static files for dashboard
+# Mount React build assets (CSS, JS bundles)
+import os
+REACT_BUILD_DIR = os.path.join(os.path.dirname(__file__), "static", "react-build")
+REACT_INDEX = os.path.join(REACT_BUILD_DIR, "index.html")
+
+# Mount legacy static files (old HTML pages, kept as backup)
 try:
     app.mount("/static", StaticFiles(directory="static"), name="static")
     logger.info("Static files mounted at /static")
 except Exception as e:
     logger.error(f"Failed to mount static files: {e}")
 
+# Mount React build assets directory
+try:
+    if os.path.isdir(os.path.join(REACT_BUILD_DIR, "assets")):
+        app.mount("/assets", StaticFiles(directory=os.path.join(REACT_BUILD_DIR, "assets")), name="react-assets")
+        logger.info("React build assets mounted at /assets")
+except Exception as e:
+    logger.warning(f"React build assets not found (run 'npm run build' in frontend/): {e}")
+
+
+def _serve_react():
+    """Serve the React SPA index.html if built, otherwise fallback to old HTML."""
+    from fastapi.responses import FileResponse
+    if os.path.isfile(REACT_INDEX):
+        return FileResponse(REACT_INDEX)
+    # Fallback to old static dashboard if React not built yet
+    return FileResponse("static/dashboard.html")
+
+
 # Root redirect to dashboard
 @app.get("/")
 async def root():
     """Redirect to dashboard"""
-    return {
-        "name": "SENTINEL Agentic Firewall",
-        "version": "2.0.0",
-        "status": "operational"
-    }
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse(url="/dashboard")
 
 
 @app.get("/dashboard")
 async def dashboard():
-    """Serve dashboard HTML"""
-    from fastapi.responses import FileResponse
-    return FileResponse("static/dashboard.html")
+    """Serve React dashboard (or fallback to static HTML)"""
+    return _serve_react()
+
+
+@app.get("/login")
+async def login_page():
+    """Serve React login page (SPA routing)"""
+    return _serve_react()
+
+
+@app.get("/batch-test")
+async def batch_test_page():
+    """Serve React batch test page (SPA routing)"""
+    return _serve_react()
 
 
 @app.on_event("startup")

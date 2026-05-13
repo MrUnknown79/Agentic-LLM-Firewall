@@ -7,8 +7,6 @@ from app.api.middleware.rate_limit import rate_limit_dependency
 from app.risk_engine.analyzer import TwoTierAnalyzer
 from logger import get_logger
 
-from core.auth import get_current_user
-
 router = APIRouter()
 logger = get_logger(__name__)
 
@@ -19,7 +17,6 @@ analyzer = TwoTierAnalyzer()
 @router.post("/analyze", dependencies=[Depends(rate_limit_dependency)])
 async def analyze_threat(
     request: AnalyzeRequest,
-    current_user: str = Depends(get_current_user)
 ):
     """
     Analyze input for security threats using two-tier detection

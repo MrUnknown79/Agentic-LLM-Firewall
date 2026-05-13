@@ -1,15 +1,15 @@
 """
 Security utilities for input validation and sanitization
 """
-from pydantic import BaseModel, validator, constr, Field
-from typing import Optional, Dict
+from pydantic import BaseModel, field_validator, Field, StringConstraints
+from typing import Optional, Dict, Annotated
 import re
 
 
 class AnalyzeRequest(BaseModel):
     """Request model for /api/v1/analyze endpoint"""
     
-    payload: constr(min_length=1, max_length=10000) = Field(
+    payload: Annotated[str, StringConstraints(min_length=1, max_length=10000)] = Field(
         ...,
         description="Input text to analyze for threats"
     )
@@ -24,8 +24,9 @@ class AnalyzeRequest(BaseModel):
         description="Additional context (URL, method, headers, etc.)"
     )
     
-    @validator('payload')
-    def sanitize_payload(cls, v):
+    @field_validator('payload')
+    @classmethod
+    def sanitize_payload(cls, v: str) -> str:
         """Sanitize payload input"""
         # Remove null bytes
         v = v.replace('\x00', '')
@@ -37,8 +38,9 @@ class AnalyzeRequest(BaseModel):
         
         return v.strip()
     
-    @validator('source_ip')
-    def validate_ip(cls, v):
+    @field_validator('source_ip')
+    @classmethod
+    def validate_ip(cls, v: Optional[str]) -> Optional[str]:
         """Validate IP address format"""
         if v is None:
             return v
@@ -59,18 +61,19 @@ class AnalyzeRequest(BaseModel):
 class LoginRequest(BaseModel):
     """Request model for login"""
     
-    email: constr(min_length=3, max_length=255) = Field(
+    email: Annotated[str, StringConstraints(min_length=3, max_length=255)] = Field(
         ...,
         description="User email address"
     )
     
-    password: constr(min_length=8, max_length=128) = Field(
+    password: Annotated[str, StringConstraints(min_length=8, max_length=128)] = Field(
         ...,
         description="User password"
     )
     
-    @validator('email')
-    def validate_email(cls, v):
+    @field_validator('email')
+    @classmethod
+    def validate_email(cls, v: str) -> str:
         """Basic email validation"""
         email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
         if not re.match(email_pattern, v):
@@ -81,26 +84,28 @@ class LoginRequest(BaseModel):
 class RegisterRequest(BaseModel):
     """Request model for registration"""
     
-    email: constr(min_length=3, max_length=255) = Field(
+    email: Annotated[str, StringConstraints(min_length=3, max_length=255)] = Field(
         ...,
         description="User email address"
     )
     
-    password: constr(min_length=12, max_length=128) = Field(
+    password: Annotated[str, StringConstraints(min_length=12, max_length=128)] = Field(
         ...,
         description="User password (min 12 characters)"
     )
     
-    @validator('email')
-    def validate_email(cls, v):
+    @field_validator('email')
+    @classmethod
+    def validate_email(cls, v: str) -> str:
         """Basic email validation"""
         email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
         if not re.match(email_pattern, v):
             raise ValueError("Invalid email format")
         return v.lower()
     
-    @validator('password')
-    def validate_password_strength(cls, v):
+    @field_validator('password')
+    @classmethod
+    def validate_password_strength(cls, v: str) -> str:
         """Enforce password strength requirements"""
         if len(v) < 12:
             raise ValueError("Password must be at least 12 characters")

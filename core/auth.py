@@ -1,16 +1,20 @@
 import time
 import secrets
 import bcrypt
+import os
+from datetime import datetime, timedelta
 from typing import Optional
 from fastapi import HTTPException, status, Header
+from jose import jwt, JWTError
 from core.database import db_manager
 from logger import get_logger
 
 logger = get_logger(__name__)
 
-# Simple in-memory token store (valid for current session)
-_token_store = {}
-TOKEN_EXPIRY = 3600 * 24 # 24 hours
+# JWT Configuration
+JWT_SECRET = os.getenv("JWT_SECRET", "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7")
+JWT_ALGORITHM = "HS256"
+TOKEN_EXPIRY_MINUTES = 60 * 24 * 7 # 7 days
 
 def hash_password(password: str) -> str:
     """
@@ -58,12 +62,10 @@ def authenticate_user(email: str, password: str) -> Optional[str]:
         
     stored_email, stored_hash, stored_key = user
     if verify_password_hash(password, stored_hash):
-        # Session token
-        token = secrets.token_urlsafe(32)
-        _token_store[token] = {
-            "email": email,
-            "exp": time.time() + TOKEN_EXPIRY
-        }
+        # Create JWT token
+        expire = datetime.utcnow() + timedelta(minutes=TOKEN_EXPIRY_MINUTES)
+        to_encode = {"sub": email, "exp": expire}
+        token = jwt.encode(to_encode, JWT_SECRET, algorithm=JWT_ALGORITHM)
         
         # Ensure user has a persistent API key for n8n
         if not stored_key:
@@ -107,19 +109,16 @@ def register_user(email: str, password: str) -> None:
     db_manager.create_user(email, hashed, api_key)
 
 def verify_token(token: str) -> bool:
-    """Verify if a token is valid and not expired."""
+    """Verify if a JWT token is valid and not expired."""
     if not token:
         return False
         
-    session = _token_store.get(token)
-    if not session:
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        email = payload.get("sub")
+        return bool(email)
+    except JWTError:
         return False
-        
-    if time.time() > session["exp"]:
-        del _token_store[token]
-        return False
-        
-    return True
 
 async def get_current_user(
     x_api_token: Optional[str] = Header(None),
@@ -145,9 +144,15 @@ async def get_current_user(
             logger.debug(f"Clerk verification failed: {e}")
             pass
 
-    # 2. Check Session Token (Dashboard)
-    if x_api_token and verify_token(x_api_token):
-        return _token_store[x_api_token]["email"]
+    # 2. Check Session Token (Dashboard) via JWT
+    if x_api_token:
+        try:
+            payload = jwt.decode(x_api_token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+            email = payload.get("sub")
+            if email:
+                return email
+        except JWTError:
+            pass
         
     # 3. Check Persistent API Key (External)
     if x_api_key:

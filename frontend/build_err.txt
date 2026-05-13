@@ -1,0 +1,29 @@
+
+> sentinel-dashboard@2.0.0 build
+> vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 1378 modules transformed.
+x Build failed in 4.18s
+error during build:
+src/pages/LoginPage.jsx (27:42): "verifyToken" is not exported by "src/api/api.js", imported by "src/pages/LoginPage.jsx".
+file: /home/hamza/Desktop/LLM Project /Firewall Structure /agentic-firewall/frontend/src/pages/LoginPage.jsx:27:42
+
+25: import { useNavigate } from 'react-router-dom'
+26: import { ShieldCheck, Mail, Lock, Eye, EyeOff } from 'lucide-react'
+27: import { login, register, getSetupStatus, verifyToken } from '../api/api.js'
+                                              ^
+28: 
+29: export default function LoginPage() {
+
+    at getRollupError (file:///home/hamza/Desktop/LLM%20Project%20/Firewall%20Structure%20/agentic-firewall/frontend/node_modules/rollup/dist/es/shared/parseAst.js:406:41)
+    at error (file:///home/hamza/Desktop/LLM%20Project%20/Firewall%20Structure%20/agentic-firewall/frontend/node_modules/rollup/dist/es/shared/parseAst.js:402:42)
+    at Module.error (file:///home/hamza/Desktop/LLM%20Project%20/Firewall%20Structure%20/agentic-firewall/frontend/node_modules/rollup/dist/es/shared/node-entry.js:17390:16)
+    at Module.traceVariable (file:///home/hamza/Desktop/LLM%20Project%20/Firewall%20Structure%20/agentic-firewall/frontend/node_modules/rollup/dist/es/shared/node-entry.js:17823:29)
+    at ModuleScope.findVariable (file:///home/hamza/Desktop/LLM%20Project%20/Firewall%20Structure%20/agentic-firewall/frontend/node_modules/rollup/dist/es/shared/node-entry.js:15413:39)
+    at FunctionScope.findVariable (file:///home/hamza/Desktop/LLM%20Project%20/Firewall%20Structure%20/agentic-firewall/frontend/node_modules/rollup/dist/es/shared/node-entry.js:5682:38)
+    at FunctionBodyScope.findVariable (file:///home/hamza/Desktop/LLM%20Project%20/Firewall%20Structure%20/agentic-firewall/frontend/node_modules/rollup/dist/es/shared/node-entry.js:5682:38)
+    at ReturnValueScope.findVariable (file:///home/hamza/Desktop/LLM%20Project%20/Firewall%20Structure%20/agentic-firewall/frontend/node_modules/rollup/dist/es/shared/node-entry.js:5682:38)
+    at FunctionBodyScope.findVariable (file:///home/hamza/Desktop/LLM%20Project%20/Firewall%20Structure%20/agentic-firewall/frontend/node_modules/rollup/dist/es/shared/node-entry.js:5682:38)
+    at ReturnValueScope.findVariable (file:///home/hamza/Desktop/LLM%20Project%20/Firewall%20Structure%20/agentic-firewall/frontend/node_modules/rollup/dist/es/shared/node-entry.js:5682:38)

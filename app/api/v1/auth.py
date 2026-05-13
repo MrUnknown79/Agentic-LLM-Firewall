@@ -115,3 +115,20 @@ async def get_me(current_user: any = Depends(get_current_user)):
     except Exception as e:
         logger.error(f"Failed to fetch user data: {e}")
         raise HTTPException(status_code=500, detail="Internal error")
+
+@router.get("/setup-status")
+async def get_setup_status():
+    """Check if the system has been initialized with at least one user"""
+    try:
+        has_users = db_manager.has_users()
+        return {"initialized": has_users}
+    except Exception as e:
+        logger.error(f"Failed to check setup status: {e}")
+        return {"initialized": False}
+
+@router.get("/verify-token")
+async def verify_token_endpoint(token: str):
+    """Verify if a session token is valid"""
+    from core.auth import verify_token
+    is_valid = verify_token(token)
+    return {"valid": is_valid}

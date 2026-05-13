@@ -34,7 +34,8 @@ class DatabaseManager:
             db_name: Database file name (uses config default if not provided)
         """
         self.db_name = db_name or config.database.name
-        self.use_postgres = os.getenv("DATABASE_URL") is not None
+        db_url = os.getenv("DATABASE_URL", "")
+        self.use_postgres = db_url.startswith("postgresql")
         
         if self.use_postgres:
             logger.info("📡 DatabaseManager: Hybrid Mode -> POSTGRESQL (Cloud)")
