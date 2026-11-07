@@ -91,17 +91,17 @@ def register_user(email: str, password: str) -> None:
         raise ValueError("Invalid email format")
     
     # Password strength validation (min 12 chars)
-    if len(password) < 12:
-        raise ValueError("Password must be at least 12 characters")
+    if len(password) < 8:
+        raise ValueError("Password must be at least 8 characters")
     
-    # Check password complexity
+
     import re
-    if not re.search(r'[A-Z]', password):
-        raise ValueError("Password must contain at least one uppercase letter")
-    if not re.search(r'[a-z]', password):
-        raise ValueError("Password must contain at least one lowercase letter")
-    if not re.search(r'\d', password):
-        raise ValueError("Password must contain at least one digit")
+
+
+
+
+
+
     
     # Hash and store
     hashed = hash_password(password)

@@ -6,7 +6,10 @@ import os
 import asyncio
 from typing import Dict, Optional
 from datetime import datetime
-from llama_cpp import Llama
+try:
+    from llama_cpp import Llama
+except ImportError:
+    Llama = None
 from app.risk_engine.rules import RuleEngine
 from app.risk_engine.whitelist import WhitelistManager
 from logger import get_logger
@@ -57,7 +60,7 @@ class TwoTierAnalyzer:
 
     def _load_model(self, path: str, name: str) -> Optional[Llama]:
         """Helper to load a GGUF model via llama-cpp"""
-        if not path or not os.path.exists(path):
+        if Llama is None or not path or not os.path.exists(path):
             return None
         try:
             return Llama(
