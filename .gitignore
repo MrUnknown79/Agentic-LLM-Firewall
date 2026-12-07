@@ -68,6 +68,11 @@ htmlcov/
 *.swo
 *~
 
+# Ignore build artifacts
+build/
+dist/
+*.egg-info/
+.pytest_cache/
 # ---------- Operating System ----------
 .DS_Store
 Thumbs.db

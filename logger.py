@@ -35,6 +35,11 @@ class FirewallLogger:
     
     def _setup_logging(self) -> None:
         """Configure logging with professional formatting and handlers."""
+        if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
+            try:
+                sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
         # Create logs directory if it doesn't exist
         log_dir = "logs"
         if not os.path.exists(log_dir):
@@ -60,7 +65,8 @@ class FirewallLogger:
         file_handler = RotatingFileHandler(
             os.path.join(log_dir, 'firewall.log'),
             maxBytes=10*1024*1024,  # 10MB
-            backupCount=5
+            backupCount=5,
+            encoding="utf-8"
         )
         file_handler.setLevel(logging.DEBUG)
         file_format = logging.Formatter(

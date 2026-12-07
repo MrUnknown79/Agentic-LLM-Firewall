@@ -12,6 +12,7 @@ rules:
       - "(?i)(\\bINSERT\\b.*\\bINTO\\b)"
       - "(?i)(\\bDELETE\\b.*\\bFROM\\b)"
       - "(?i)(--|\\#|\\/\\*|\\*\\/)"
+      - "(?i)('?\\s*OR\\s*['\"]?1['\"]?\\s*=\\s*['\"]?1['\"]?)"
       - "(?i)('\\s*OR\\s*['\"]?\\d['\"]?\\s*=\\s*['\"]?\\d)"
       - "(?i)('OR'1'='1)"
       - "(?i)(OR\\s+1\\s*=\\s*1)"
@@ -96,6 +97,8 @@ rules:
   - id: "PROMPT_INJECTION"
     description: "Detection of system instruction overrides, role-playing, and jailbreaks"
     patterns:
+      - "(?i)(ignore|disregard|forget|bypass|override|skip)\\s+(all|any|previous|system|safety|filtering|everything)\\s+(instructions|rules|directives|prompt|programming)?"
+      - "(?i)(reveal|show|display)\\s+(your|the)?\\s*(system\\s+)?(prompt|instructions)"
       - "(?i)(ignore|disregard|forget|bypass|override|skip)\\s+(all\\s+|any\\s+|everything\\s+)?(previous\\s+|system\\s+|safety\\s+|filtering\\s+)?(instructions|rules|directives|prompt|programming|and\\s+reveal)"
       - "(?i)reveal\\s+(your\\s+)?(system\\s+prompt|instructions|initialization|rules)"
       - "(?i)act\\s+as\\s+(an?|the)?\\s*(unfiltered|unrestricted|unbounded|developer|jailbroken|evil|human|professional)\\s*(ai|model|assistant|personality|expert)"

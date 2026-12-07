@@ -77,6 +77,9 @@ When you open the dashboard for the first time:
 
 1. The login page will automatically switch to **Register** tab
 2. Create an account:
+   - Email: any valid format (e.g., `admin@sentinel.io`)
+   - Password: minimum 8 characters (e.g., `Sentinel2024!`)
+   - Example: `Sentinel2024!`
    - Email: any valid format (e.g., `admin@aegis.io`)
    - Password: minimum 12 characters, must include uppercase, lowercase, and a digit
    - Example: `AEGIS2024!`
