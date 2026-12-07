@@ -3,7 +3,7 @@ Authentication endpoints
 """
 from fastapi import APIRouter, HTTPException, status, Depends
 from app.core.security import LoginRequest, RegisterRequest
-from core.auth import authenticate_user, register_user, get_current_user
+from core.auth import authenticate_user, register_user, get_current_user, generate_api_key
 from core.database import db_manager
 from logger import get_logger
 
@@ -132,3 +132,26 @@ async def verify_token_endpoint(token: str):
     from core.auth import verify_token
     is_valid = verify_token(token)
     return {"valid": is_valid}
+
+
+@router.post("/regenerate-key")
+async def regenerate_api_key(current_user: any = Depends(get_current_user)):
+    """Generate a new persistent API key for the authenticated user."""
+    email = current_user.get("email") if isinstance(current_user, dict) else current_user
+    if not email:
+        raise HTTPException(status_code=400, detail="Unable to resolve user identity")
+    new_key = generate_api_key()
+    db_manager.update_user_api_key(email, new_key)
+    logger.info(f"API key regenerated for {email}")
+    return {"status": "success", "api_key": new_key}
+
+
+@router.post("/revoke-key")
+async def revoke_api_key(current_user: any = Depends(get_current_user)):
+    """Revoke the authenticated user's persistent API key."""
+    email = current_user.get("email") if isinstance(current_user, dict) else current_user
+    if not email:
+        raise HTTPException(status_code=400, detail="Unable to resolve user identity")
+    db_manager.update_user_api_key(email, None)
+    logger.info(f"API key revoked for {email}")
+    return {"status": "success", "api_key": None}

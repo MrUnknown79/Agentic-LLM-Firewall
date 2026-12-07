@@ -1,4 +1,4 @@
-# SENTINEL - AI-Powered Firewall for LLM Applications
+# AEGIS - AI-Powered Firewall for LLM Applications
 ## One-Page Executive Summary
 
 ---
@@ -18,7 +18,7 @@
 ---
 
 ### 💡 OUR SOLUTION
-**SENTINEL: Two-Tier AI Firewall**
+**AEGIS: Two-Tier AI Firewall**
 
 **Tier 1 - Rule Engine** (<5ms)
 - Instant blocking of known attack patterns
@@ -128,11 +128,11 @@
 ---
 
 ### 📞 CONTACT
-**Email:** hamza@sentinel-firewall.com
-**Demo:** https://sentinel-firewall.com/demo
-**GitHub:** github.com/sentinel-firewall
+**Email:** hamza@aegis-firewall.com
+**Demo:** https://aegis-firewall.com/demo
+**GitHub:** github.com/aegis-firewall
 **Pitch Deck:** [Link to full deck]
 
 ---
 
-**SENTINEL - Securing the AI Revolution, One Prompt at a Time** 🛡️
+**AEGIS - Securing the AI Revolution, One Prompt at a Time** 🛡️

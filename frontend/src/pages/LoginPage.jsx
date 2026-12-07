@@ -48,7 +48,7 @@ export default function LoginPage() {
     useEffect(() => {
         const init = async () => {
             // 1. Check existing session
-            const token = sessionStorage.getItem('sentinel_token')
+            const token = sessionStorage.getItem('aegis_token')
             if (token) {
                 try {
                     const { data } = await verifySessionToken(token)
@@ -57,7 +57,7 @@ export default function LoginPage() {
                         return
                     }
                 } catch {
-                    sessionStorage.removeItem('sentinel_token')
+                    sessionStorage.removeItem('aegis_token')
                 }
             }
 
@@ -91,8 +91,8 @@ export default function LoginPage() {
                 // Login flow
                 const { data, ok } = await login(email, password)
                 if (ok) {
-                    sessionStorage.setItem('sentinel_token', data.token)
-                    sessionStorage.setItem('sentinel_email', email)
+                    sessionStorage.setItem('aegis_token', data.token)
+                    sessionStorage.setItem('aegis_email', email)
                     navigate('/dashboard')
                 } else {
                     setMessage({ text: data.detail || 'Authentication failed', type: 'error' })
@@ -163,7 +163,7 @@ export default function LoginPage() {
                         </h2>
                         <p className="text-slate-400 mt-2 text-sm">
                             {activeTab === 'login'
-                                ? 'Sign in to access Sentinel Dashboard'
+                                ? 'Sign in to access AEGIS Dashboard'
                                 : 'Register for secure access'}
                         </p>
                     </div>
@@ -227,7 +227,7 @@ export default function LoginPage() {
                 {/* Footer branding */}
                 <div className="p-5 bg-slate-900 border-t border-slate-700 text-center">
                     <p className="text-[10px] text-slate-600 font-bold uppercase tracking-[0.2em] opacity-60">
-                        Sentinel Secure Systems
+                        AEGIS Secure Systems
                     </p>
                 </div>
             </div>

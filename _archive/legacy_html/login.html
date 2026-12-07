@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SENTINEL | Security Access</title>
+    <title>AEGIS | Security Access</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.1/lucide.min.js"></script>
     <style>
@@ -100,7 +100,7 @@
                     <i data-lucide="shield-check" class="text-[var(--accent-primary)] w-8 h-8"></i>
                 </div>
                 <h2 id="auth-title" class="text-2xl font-bold tracking-tight">Welcome Back</h2>
-                <p id="auth-desc" class="text-[var(--text-tertiary)] mt-2 text-sm">Sign in to access Sentinel Dashboard
+                <p id="auth-desc" class="text-[var(--text-tertiary)] mt-2 text-sm">Sign in to access AEGIS Dashboard
                 </p>
             </div>
 
@@ -142,7 +142,7 @@
         </div>
 
         <div class="p-5 bg-[var(--bg-secondary)] border-t border-[var(--border-primary)] text-center">
-            <p class="text-[10px] text-[var(--text-muted)] font-bold uppercase tracking-[0.2em] opacity-60">Sentinel
+            <p class="text-[10px] text-[var(--text-muted)] font-bold uppercase tracking-[0.2em] opacity-60">AEGIS
                 Secure Systems</p>
         </div>
     </div>
@@ -190,7 +190,7 @@
                 registerTab.className = "flex-1 py-5 text-sm font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-transparent transition-all hover:bg-[var(--bg-secondary)]/30";
 
                 if (title) title.innerText = "Welcome Back";
-                if (desc) desc.innerText = "Sign in to access Sentinel Dashboard";
+                if (desc) desc.innerText = "Sign in to access AEGIS Dashboard";
                 if (btn) btn.innerText = "Sign In";
             } else {
                 registerTab.className = "flex-1 py-5 text-sm font-bold uppercase tracking-widest text-[var(--accent-primary)] border-b-2 border-[var(--accent-primary)] transition-all bg-[var(--bg-secondary)]/50";
@@ -207,7 +207,7 @@
         // Check auth and setup status
         window.onload = async () => {
             // 1. Strict Session Check
-            const token = sessionStorage.getItem('sentinel_token');
+            const token = sessionStorage.getItem('aegis_token');
             if (token) {
                 try {
                     const response = await fetch(`/api/v1/verify-token?token=${token}`);
@@ -217,7 +217,7 @@
                         return; // Exit if redirecting
                     }
                 } catch (e) {
-                    sessionStorage.removeItem('sentinel_token');
+                    sessionStorage.removeItem('aegis_token');
                 }
             }
 
@@ -261,8 +261,8 @@
 
                 if (response.ok) {
                     if (currentAuthTab === 'login') {
-                        sessionStorage.setItem('sentinel_token', data.token);
-                        sessionStorage.setItem('sentinel_email', email);
+                        sessionStorage.setItem('aegis_token', data.token);
+                        sessionStorage.setItem('aegis_email', email);
                         window.location.href = '/dashboard';
                     } else {
                         // Registration successful - switch to login tab

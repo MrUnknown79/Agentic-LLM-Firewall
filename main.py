@@ -20,20 +20,20 @@ logger = get_logger(__name__)
 
 # Create FastAPI application
 app = FastAPI(
-    title="SENTINEL Agentic Firewall",
+    title="AEGIS Agentic Firewall",
     description="Production-ready AI-powered threat detection firewall",
     version="2.0.0",
-    docs_url=None,  # Disabled for security
-    redoc_url=None  # Disabled for security
+    docs_url="/api/docs",
+    redoc_url="/api/redoc"
 )
 
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Configure appropriately for production
+    allow_origins=config.api.allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-API-Key", "X-API-Token", "X-Target-URL"],
 )
 
 # Add security headers middleware
@@ -47,13 +47,13 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-XSS-Protection"] = "1; mode=block"
     
-    # Content Security Policy (Allow CDNs for Tailwind, Lucide, Charts, Fonts)
+    # Content Security Policy (Bundled React SPA + Google Fonts)
     csp_header = (
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline' cdn.tailwindcss.com cdnjs.cloudflare.com; "
+        "script-src 'self'; "
         "style-src 'self' 'unsafe-inline' fonts.googleapis.com; "
         "font-src 'self' fonts.gstatic.com; "
-        "img-src 'self' data:; "
+        "img-src 'self' data: https://ui-avatars.com; "
         "connect-src 'self'"
     )
     response.headers["Content-Security-Policy"] = csp_header
@@ -89,12 +89,28 @@ except Exception as e:
 
 
 def _serve_react():
-    """Serve the React SPA index.html if built, otherwise fallback to old HTML."""
+    """Serve the React SPA index.html."""
     from fastapi.responses import FileResponse
     if os.path.isfile(REACT_INDEX):
         return FileResponse(REACT_INDEX)
-    # Fallback to old static dashboard if React not built yet
-    return FileResponse("static/dashboard.html")
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={"error": "Frontend build missing", "detail": "Run 'npm run build' in frontend/"}
+    )
+
+
+@app.get("/health")
+async def health_check():
+    """System health check endpoint for monitoring & Docker/k8s probes"""
+    from core.database import db_manager
+    from app.api.v1.analyze import analyzer
+    return {
+        "status": "healthy",
+        "service": "AEGIS Agentic Firewall",
+        "version": "2.0.0",
+        "database": "connected" if db_manager.check_health() else "unhealthy",
+        "ai_engine": analyzer.get_status()
+    }
 
 
 # Root redirect to dashboard
@@ -114,12 +130,6 @@ async def dashboard():
 @app.get("/login")
 async def login_page():
     """Serve React login page (SPA routing)"""
-    return _serve_react()
-
-
-@app.get("/batch-test")
-async def batch_test_page():
-    """Serve React batch test page (SPA routing)"""
     return _serve_react()
 
 

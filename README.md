@@ -1,4 +1,4 @@
-# SENTINEL Agentic Firewall - MVP
+# AEGIS Agentic Firewall - MVP
 
 Production-ready AI-powered threat detection firewall for LLM applications.
 
@@ -126,7 +126,7 @@ Request → Tier 1: Rules (<5ms) → BLOCK or PASS
 ## 📁 Project Structure
 
 ```
-sentinel/
+aegis/
 ├── app/
 │   ├── api/v1/          # API endpoints
 │   ├── core/            # Auth, security, database
@@ -160,7 +160,7 @@ MIT License - See LICENSE file
 
 - **Documentation**: `/docs` folder
 - **Issues**: GitHub Issues
-- **Email**: support@sentinel-firewall.com
+- **Email**: support@aegis-firewall.com
 
 ---
 

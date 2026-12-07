@@ -11,8 +11,11 @@ from logger import get_logger
 
 logger = get_logger(__name__)
 
-# JWT Configuration
-JWT_SECRET = os.getenv("JWT_SECRET", "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7")
+# JWT Configuration (never use a static hardcoded fallback)
+JWT_SECRET = os.getenv("JWT_SECRET") or os.getenv("SECRET_KEY")
+if not JWT_SECRET:
+    JWT_SECRET = secrets.token_hex(32)
+    logger.warning("JWT_SECRET/SECRET_KEY not set; using ephemeral per-process secret")
 JWT_ALGORITHM = "HS256"
 TOKEN_EXPIRY_MINUTES = 60 * 24 * 7 # 7 days
 

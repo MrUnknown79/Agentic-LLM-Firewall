@@ -201,7 +201,7 @@ export default function BatchTestPage() {
                     className="text-white py-8 px-8 text-center"
                     style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}
                 >
-                    <h1 className="text-4xl font-bold mb-2">🛡️ SENTINEL Batch Command Tester</h1>
+                    <h1 className="text-4xl font-bold mb-2">🛡️ AEGIS Batch Command Tester</h1>
                     <p className="opacity-90 text-lg">
                         Test multiple commands simultaneously • Auto-update database • Review uncertain cases
                     </p>

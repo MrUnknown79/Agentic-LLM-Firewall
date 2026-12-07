@@ -1,5 +1,5 @@
 /**
- * Vite Configuration for Sentinel Dashboard
+ * Vite Configuration for AEGIS Dashboard
  * 
  * - Proxies API requests to the FastAPI backend on port 8000
  * - Outputs build to ../static/react-build for FastAPI to serve

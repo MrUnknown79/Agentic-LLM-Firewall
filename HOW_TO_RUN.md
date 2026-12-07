@@ -1,4 +1,4 @@
-# SENTINEL Firewall — How to Run
+# AEGIS Firewall — How to Run
 
 > Step-by-step terminal commands to run the project from scratch.
 
@@ -77,9 +77,9 @@ When you open the dashboard for the first time:
 
 1. The login page will automatically switch to **Register** tab
 2. Create an account:
-   - Email: any valid format (e.g., `admin@sentinel.io`)
+   - Email: any valid format (e.g., `admin@aegis.io`)
    - Password: minimum 12 characters, must include uppercase, lowercase, and a digit
-   - Example: `Sentinel2024!`
+   - Example: `AEGIS2024!`
 3. After registration, log in with the same credentials
 4. You'll see the full dashboard with all features
 

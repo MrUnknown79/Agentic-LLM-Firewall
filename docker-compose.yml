@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  aegis-firewall:
+    build: .
+    container_name: aegis-agentic-firewall
+    ports:
+      - "8000:8000"
+    environment:
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - AI_AUTO_START=true
+      - MODEL_PATH_PRIMARY=./models/Phi-3.5-mini-instruct-Q4_K_M.gguf
+      - MODEL_THREADS=4
+      - DASHBOARD_PASSWORD=hamza123
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./policy:/app/policy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

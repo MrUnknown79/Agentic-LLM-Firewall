@@ -1,4 +1,4 @@
-# SENTINEL Firewall — Project Files Guide
+# AEGIS Firewall — Project Files Guide
 
 > Complete reference of all important project files and what they contain.
 

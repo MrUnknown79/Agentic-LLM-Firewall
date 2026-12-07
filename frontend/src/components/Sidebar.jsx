@@ -4,7 +4,7 @@
  * ============================================================
  * 
  * The sidebar contains:
- * 1. SENTINEL branding/logo at the top
+ * 1. AEGIS branding/logo at the top
  * 2. Navigation buttons for switching views:
  *    - Real-time Feed  (activity icon)
  *    - Security Insights (line-chart icon)
@@ -58,7 +58,7 @@ export default function Sidebar({ activeView, onViewChange, systemStatus }) {
                     <ShieldCheck className="text-white w-6 h-6" />
                 </div>
                 <div>
-                    <h1 className="font-bold tracking-tight text-lg leading-none text-slate-900">SENTINEL</h1>
+                    <h1 className="font-bold tracking-tight text-lg leading-none text-slate-900">AEGIS</h1>
                     <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">AI Firewall v2.0</p>
                 </div>
             </div>
@@ -123,16 +123,37 @@ export default function Sidebar({ activeView, onViewChange, systemStatus }) {
                     </div>
                 </div>
 
-                {/* System Load indicator (simulated) */}
+                {/* System Load indicator (live psutil telemetry) */}
                 <div className="space-y-3">
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">System Load</p>
                     <div className="space-y-2">
                         <div className="flex justify-between text-[10px]">
                             <span className="text-slate-500">CPU Usage</span>
-                            <span className="text-slate-700 font-medium">12%</span>
+                            <span className="text-slate-700 font-medium">
+                                {systemStatus?.cpu_percent !== undefined ? `${systemStatus.cpu_percent}%` : '--'}
+                            </span>
                         </div>
                         <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                            <div className="h-full bg-blue-500 transition-all duration-1000" style={{ width: '12%' }} />
+                            <div
+                                className="h-full bg-blue-500 transition-all duration-700"
+                                style={{ width: `${Math.min(100, systemStatus?.cpu_percent ?? 0)}%` }}
+                            />
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <div className="flex justify-between text-[10px]">
+                            <span className="text-slate-500">Memory</span>
+                            <span className="text-slate-700 font-medium">
+                                {systemStatus?.ram_percent !== undefined
+                                    ? `${systemStatus.ram_percent}% (${systemStatus.ram_used_gb ?? 0}G)`
+                                    : '--'}
+                            </span>
+                        </div>
+                        <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                            <div
+                                className="h-full bg-indigo-500 transition-all duration-700"
+                                style={{ width: `${Math.min(100, systemStatus?.ram_percent ?? 0)}%` }}
+                            />
                         </div>
                     </div>
                 </div>

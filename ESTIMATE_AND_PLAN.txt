@@ -1,0 +1,26 @@
+Time, Results & Accuracy Estimate (Saved from Session)
+
+⏱️ Realistic Time Breakdown
+- Phase 1: Backend fixes (psutil telemetry, latency cache, regex rules): 20–25 mins
+- Phase 2: React UI overhaul (Severity badges, expandable rows, live charts, 12 OWASP rules): 30–35 mins
+- Phase 3: Auth + Dev Console (Auth guard, API key panel, Tier 3 card): 20–25 mins
+- Phase 4: Cleanup (Quarantine batch test, start.sh): 10 mins
+- React rebuild + server restart (npm run build + verify): 5 mins
+Total: ~85–100 mins
+
+🎯 Results You Can Expect
+- Severity badges: CRITICAL/HIGH/MEDIUM/LOW/SAFE — color-coded, CVE-style
+- Latency: Tier 1 <5 ms (regex), Tier 2 <300 ms (AI inference)
+- CPU/RAM bars: Real live values from psutil, updated every 5 seconds
+- Event Archive: Click any row -> expands full payload + rule ID + actions
+- Insights charts: Actual DB counts — no more dummy data
+- Settings rules: All 12 rules rendered dynamically from rules.yaml
+- API Integration: Copy-ready cURL/Python snippets + API key UI
+- Auth guard: Login-first flow, no unauthenticated dashboard access
+
+📊 Accuracy Commitment
+- Backend Python (FastAPI, psutil, DB): ~95% — well-defined, deterministic
+- React JSX logic (badges, state, routing): ~90% — clean component structure already exists
+- SQL live chart queries: ~95% — schema is known
+- Auth guard (sessionStorage check): ~95% — standard React pattern
+- Overall first-run accuracy: ~92% — may need 1–2 small tweaks after visual check
