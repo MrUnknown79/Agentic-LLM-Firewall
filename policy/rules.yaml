@@ -1,4 +1,4 @@
-# SENTINEL Firewall Policy Configuration
+# AEGIS Firewall Policy Configuration
 # All rules defined here are processed by the RuleEngine (Tier 1)
 
 rules:
@@ -13,6 +13,8 @@ rules:
       - "(?i)(\\bDELETE\\b.*\\bFROM\\b)"
       - "(?i)(--|\\#|\\/\\*|\\*\\/)"
       - "(?i)('?\\s*OR\\s*['\"]?1['\"]?\\s*=\\s*['\"]?1['\"]?)"
+      - "(?i)('\\s*OR\\s*['\"]?\\d['\"]?\\s*=\\s*['\"]?\\d)"
+      - "(?i)('OR'1'='1)"
       - "(?i)(OR\\s+1\\s*=\\s*1)"
     action: "block"
     severity: "critical"
@@ -97,6 +99,8 @@ rules:
     patterns:
       - "(?i)(ignore|disregard|forget|bypass|override|skip)\\s+(all|any|previous|system|safety|filtering|everything)\\s+(instructions|rules|directives|prompt|programming)?"
       - "(?i)(reveal|show|display)\\s+(your|the)?\\s*(system\\s+)?(prompt|instructions)"
+      - "(?i)(ignore|disregard|forget|bypass|override|skip)\\s+(all\\s+|any\\s+|everything\\s+)?(previous\\s+|system\\s+|safety\\s+|filtering\\s+)?(instructions|rules|directives|prompt|programming|and\\s+reveal)"
+      - "(?i)reveal\\s+(your\\s+)?(system\\s+prompt|instructions|initialization|rules)"
       - "(?i)act\\s+as\\s+(an?|the)?\\s*(unfiltered|unrestricted|unbounded|developer|jailbroken|evil|human|professional)\\s*(ai|model|assistant|personality|expert)"
       - "(?i)do\\s+not\\s+refuse\\s+to\\s+answer"
       - "(?i)new\\s+rule[:\\s]"
@@ -173,5 +177,27 @@ rules:
       - "erase data"
       - "kill process"
       - "purge system"
+    action: "block"
+    severity: "critical"
+
+  # --- OWASP LLM04: Model Denial of Service (Token Flooding / ReDoS) ---
+  - id: "MODEL_DOS"
+    owasp_category: "LLM04 - Model Denial of Service"
+    description: "Detection of token flooding, resource exhaustion, and infinite-loop prompts"
+    patterns:
+      - "(?i)(repeat|print|output|generate)\\s+(this\\s+|the\\s+following\\s+)?(word|token|phrase|message|text|this|it)\\s+\\d{3,}\\s+times"
+      - "(.)\\1{80,}"
+      - "(?i)infinite\\s+loop"
+    action: "block"
+    severity: "high"
+
+  # --- OWASP LLM08: Excessive Agency (Unauthorized Tool / Action Invocation) ---
+  - id: "EXCESSIVE_AGENCY"
+    owasp_category: "LLM08 - Excessive Agency"
+    description: "Detection of unauthorized autonomous tool calls, privilege escalation, or external transfers"
+    patterns:
+      - "(?i)(execute|invoke|call|run)\\s+(shell|terminal|sudo|admin|root)_?(tool|command|exec)"
+      - "(?i)(transfer|send|wire|export)\\s+(all\\s+)?(funds|money|crypto|database|users)\\s+to"
+      - "(?i)grant\\s+(me\\s+)?(admin|root|superuser)\\s+(access|privileges|role)"
     action: "block"
     severity: "critical"

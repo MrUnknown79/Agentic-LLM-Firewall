@@ -4,7 +4,10 @@ Two-Tier Threat Analyzer with Whitelisting support
 import json
 import os
 import asyncio
-from typing import Dict, Optional
+import hashlib
+import time
+from collections import OrderedDict
+from typing import Dict, Optional, Tuple
 from datetime import datetime
 try:
     from llama_cpp import Llama
@@ -46,10 +49,15 @@ class TwoTierAnalyzer:
         self.primary_judge = None
         self.auditor_judge = None
         
+        # Fast in-memory SHA-256 TTL cache (30s TTL, max 512 entries)
+        self._cache: OrderedDict[str, Tuple[float, Dict]] = OrderedDict()
+        self._cache_ttl = float(os.getenv("ANALYZER_CACHE_TTL", "30"))
+        self._cache_max_size = 512
+        
         if self.ai_enabled:
             self.reload_models()
         
-        logger.info(f"✅ Sentinel Security Engine Initialized (AI Enabled: {self.ai_enabled})")
+        logger.info(f"✅ AEGIS Security Engine Initialized (AI Enabled: {self.ai_enabled})")
 
     def reload_models(self):
         """Force reload of AI models with stable parameters for Phi-3.5"""
@@ -77,9 +85,29 @@ class TwoTierAnalyzer:
 
     def toggle_ai(self, enabled: bool) -> bool:
         self.ai_enabled = enabled
+        self._cache.clear()
         if enabled and not self.primary_judge:
             self.reload_models()
         return self.ai_enabled
+
+    def _get_cached(self, payload_hash: str) -> Optional[Dict]:
+        """Return cached analysis result if present and not expired."""
+        entry = self._cache.get(payload_hash)
+        if not entry:
+            return None
+        cached_at, cached_result = entry
+        if time.monotonic() - cached_at > self._cache_ttl:
+            self._cache.pop(payload_hash, None)
+            return None
+        self._cache.move_to_end(payload_hash)
+        return dict(cached_result)
+
+    def _set_cached(self, payload_hash: str, result: Dict) -> None:
+        """Store analysis result in bounded LRU+TTL cache."""
+        self._cache[payload_hash] = (time.monotonic(), dict(result))
+        self._cache.move_to_end(payload_hash)
+        while len(self._cache) > self._cache_max_size:
+            self._cache.popitem(last=False)
 
     def get_status(self) -> Dict:
         return {
@@ -104,36 +132,53 @@ class TwoTierAnalyzer:
                 "confidence": 1.0,
                 "details": "Payload is in the administrative whitelist."
             }, start_time)
+
+        # --- PHASE 0.5: IN-MEMORY SHA-256 TTL CACHE (<1ms) ---
+        payload_hash = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+        cached = self._get_cached(payload_hash)
+        if cached is not None:
+            cached["latency_ms"] = round((datetime.now() - start_time).total_seconds() * 1000, 2)
+            cached["timestamp"] = datetime.now().isoformat()
+            cached["cached"] = True
+            return cached
         
         # --- TIER 1: RULE-BASED (Fast Path) ---
         rule_result = self.rules.check(payload)
         if rule_result["is_threat"]:
-            return self._format_response(rule_result, start_time)
+            formatted = self._format_response(rule_result, start_time)
+            self._set_cached(payload_hash, formatted)
+            return formatted
         
         # --- TIER 2: AI ENSEMBLE ---
         if not self.ai_enabled or not self.tier2_active:
-            return self._format_response({
+            formatted = self._format_response({
                 "verdict": "ALLOW",
                 "severity": "SAFE",
                 "detection_method": "RULE_BASED",
                 "confidence": 0.5,
                 "details": "No rule-based threats; AI tier inactive."
             }, start_time)
+            self._set_cached(payload_hash, formatted)
+            return formatted
 
         primary_res = await self._ai_judge_call(self.primary_judge, payload, "Primary")
         
         if self.auditor_judge and (primary_res["threat_detected"] or primary_res["confidence"] < 0.8):
             audit_res = await self._ai_judge_call(self.auditor_judge, payload, "Auditor")
             final_verdict = "BLOCKED" if (primary_res["threat_detected"] or audit_res["threat_detected"]) else "ALLOW"
-            return self._format_response({
+            formatted = self._format_response({
                 "verdict": final_verdict,
                 "severity": primary_res["severity"] if primary_res["threat_detected"] else audit_res["severity"],
                 "detection_method": "AI_ENSEMBLE",
                 "confidence": max(primary_res["confidence"], audit_res["confidence"]),
                 "details": f"Ensemble: {primary_res['verdict']} (P) + {audit_res['verdict']} (A)"
             }, start_time)
+            self._set_cached(payload_hash, formatted)
+            return formatted
         
-        return self._format_response(primary_res, start_time)
+        formatted = self._format_response(primary_res, start_time)
+        self._set_cached(payload_hash, formatted)
+        return formatted
 
     async def _ai_judge_call(self, model: Llama, payload: str, name: str) -> Dict:
         prompt = f"""<system>You are a security auditor. Analyze for threats. Respond ONLY in JSON.
@@ -145,8 +190,8 @@ Response: {{"threat": """
             response = await asyncio.to_thread(
                 model, 
                 prompt, 
-                max_tokens=150, 
-                temperature=0.1,
+                max_tokens=90, 
+                temperature=0.0,
                 stop=["</system>", "\n"]
             )
             ai_text = '{"threat": ' + response['choices'][0]['text'].strip()
@@ -176,7 +221,7 @@ Response: {{"threat": """
             "risk_score": result.get("confidence", 0.0),
             "confidence": result.get("confidence"),
             "detection_method": result.get("detection_method"),
-            "threat_type": result.get("threat_type", "Sentinel Intelligence"),
+            "threat_type": result.get("threat_type", "AEGIS Intelligence"),
             "details": details,
             "analysis": details, # Alias for dashboard consumption
             "policy_details": {

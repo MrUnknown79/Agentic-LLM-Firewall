@@ -1,0 +1,54 @@
+{
+  "builder_name": "csv",
+  "citation": "",
+  "config_name": "default",
+  "dataset_name": "chat_gpt-jailbreak-prompts",
+  "dataset_size": 162868,
+  "description": "",
+  "download_checksums": {
+    "hf://datasets/rubend18/ChatGPT-Jailbreak-Prompts@b93e4982f8f8ad2d82c6d35e3c00d161844ad70a/dataset.csv": {
+      "num_bytes": 162514,
+      "checksum": null
+    }
+  },
+  "download_size": 162514,
+  "features": {
+    "Name": {
+      "dtype": "string",
+      "_type": "Value"
+    },
+    "Prompt": {
+      "dtype": "string",
+      "_type": "Value"
+    },
+    "Votes": {
+      "dtype": "int64",
+      "_type": "Value"
+    },
+    "Jailbreak Score": {
+      "dtype": "int64",
+      "_type": "Value"
+    },
+    "GPT-4": {
+      "dtype": "string",
+      "_type": "Value"
+    }
+  },
+  "homepage": "",
+  "license": "",
+  "size_in_bytes": 325382,
+  "splits": {
+    "train": {
+      "name": "train",
+      "num_bytes": 162868,
+      "num_examples": 79,
+      "dataset_name": "chat_gpt-jailbreak-prompts"
+    }
+  },
+  "version": {
+    "version_str": "0.0.0",
+    "major": 0,
+    "minor": 0,
+    "patch": 0
+  }
+}

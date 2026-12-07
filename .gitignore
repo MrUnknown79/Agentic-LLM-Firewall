@@ -1,51 +1,89 @@
-# Ignore Python virtual environment
-venv/
-env/
-ENV/
 
-# Ignore Python cache
+# ==========================================
+# AEGIS - Agentic LLM Firewall
+# Git Ignore Configuration
+# ==========================================
+
+# ---------- Python ----------
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
 
-# Ignore environment variables
+# ---------- Virtual Environments ----------
+venv/
+.venv/
+env/
+ENV/
+
+# ---------- Environment Variables & Secrets ----------
 .env
-.env.local
+.env.*
+!.env.example
+!.env.template
 
-# Ignore database files
+# ---------- Database ----------
 *.db
 *.sqlite
 *.sqlite3
+*.db-journal/
 
-# Ignore log files
+# ---------- Logs ----------
 *.log
-logs/
 *.log.*
+logs/
+log/
 
-# Ignore model files (too large for git)
-models/*.gguf
-models/*.bin
-models/*.safetensors
+# ---------- AI Models & Large Files ----------
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.bin
 
-# Ignore data directories
-data/
-training_data/
-fine_tuned_weights/
-warning_data_sets/
+# ---------- Frontend / Node ----------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 
-# Ignore OS files
-.DS_Store
-Thumbs.db
+# ---------- Testing & Coverage ----------
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
 
-# Ignore IDE files
+# ---------- IDE & Editors ----------
 .vscode/
 .idea/
 *.swp
 *.swo
+*~
 
 # Ignore build artifacts
 build/
 dist/
 *.egg-info/
 .pytest_cache/
+# ---------- Operating System ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- Temporary & Backup Files ----------
+*.tmp
+*.temp
+*.bak
+*.old
+*.orig
+
+# ---------- Docker ----------
+.docker/

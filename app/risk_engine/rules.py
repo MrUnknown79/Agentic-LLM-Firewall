@@ -36,8 +36,10 @@ class RuleEngine:
                 compiled_rule = {
                     "id": r.get("id"),
                     "description": r.get("description"),
+                    "owasp_category": r.get("owasp_category"),
                     "action": r.get("action", "block"),
                     "severity": r.get("severity", "medium").upper(),
+                    "enabled": r.get("enabled", True),
                     "patterns": [re.compile(p) for p in r.get("patterns", [])],
                     "keywords": [k.lower() for k in r.get("keywords", [])]
                 }
@@ -61,6 +63,8 @@ class RuleEngine:
         payload_lower = payload.lower()
         
         for rule in self.rules:
+            if not rule.get("enabled", True):
+                continue
             # Check Patterns (Regex)
             for pattern in rule["patterns"]:
                 if pattern.search(payload):

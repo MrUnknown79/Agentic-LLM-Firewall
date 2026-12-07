@@ -39,7 +39,7 @@ class TestRuleEngine:
         for payload in payloads:
             result = self.rules.check(payload)
             assert result["is_threat"] == True
-            assert "XSS" in result["threat_type"]
+            assert result["threat_type"] == "XSS_HEURISTIC"
     
     def test_command_injection_detection(self):
         """Should detect command injection"""

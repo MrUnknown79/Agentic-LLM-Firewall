@@ -89,7 +89,9 @@ class AlertManager:
         severity: str,
         source: str,
         payload: str,
-        desc: str
+        desc: str,
+        status: str = "active",
+        outcome: Optional[str] = None
     ) -> Dict:
         """
         Create a new security alert with validation.
@@ -120,13 +122,14 @@ class AlertManager:
         alert_id = f"SGNL-{uuid.uuid4().hex[:6].upper()}"
         time_str = datetime.now().isoformat()
         
+        ph = "%s" if db_manager.use_postgres else "?"
         try:
             with db_manager.get_connection() as conn:
                 cursor = conn.cursor()
-                cursor.execute('''
+                cursor.execute(f'''
                     INSERT INTO alerts (id, title, severity, source, payload, desc, time, status, outcome)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ''', (alert_id, title, severity, source, payload, desc, time_str, "active", None))
+                    VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})
+                ''', (alert_id, title, severity, source, payload, desc, time_str, status, outcome))
                 conn.commit()
             
             logger.info(f"Alert created: {alert_id} [{severity}] {title}")
@@ -139,7 +142,7 @@ class AlertManager:
                 "payload": payload,
                 "desc": desc,
                 "time": time_str,
-                "status": "active"
+                "status": status
             }
         
         except Exception as e:
@@ -156,6 +159,7 @@ class AlertManager:
         Returns:
             List of alert dictionaries
         """
+        ph = "%s" if db_manager.use_postgres else "?"
         try:
             with db_manager.get_connection() as conn:
                 cursor = conn.cursor()
@@ -166,7 +170,7 @@ class AlertManager:
                         raise ValueError(f"Invalid status: {status}")
                     
                     cursor.execute(
-                        'SELECT * FROM alerts WHERE status = ? ORDER BY created_at DESC LIMIT 100',
+                        f'SELECT * FROM alerts WHERE status = {ph} ORDER BY created_at DESC LIMIT 100',
                         (status,)
                     )
                 else:
@@ -201,14 +205,15 @@ class AlertManager:
             raise ValueError(f"Invalid action: {action}")
         
         outcome = "MITIGATED" if action == "QUARANTINE" else "LOGGED"
+        ph = "%s" if db_manager.use_postgres else "?"
         
         try:
             with db_manager.get_connection() as conn:
                 cursor = conn.cursor()
-                cursor.execute('''
+                cursor.execute(f'''
                     UPDATE alerts 
-                    SET status = ?, outcome = ?
-                    WHERE id = ?
+                    SET status = {ph}, outcome = {ph}
+                    WHERE id = {ph}
                 ''', ("resolved", outcome, alert_id))
                 
                 if cursor.rowcount == 0:
@@ -218,7 +223,7 @@ class AlertManager:
                 conn.commit()
                 
                 # Retrieve updated record
-                cursor.execute('SELECT * FROM alerts WHERE id = ?', (alert_id,))
+                cursor.execute(f'SELECT * FROM alerts WHERE id = {ph}', (alert_id,))
                 row = cursor.fetchone()
                 
                 if row:

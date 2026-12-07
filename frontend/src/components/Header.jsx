@@ -32,8 +32,8 @@ export default function Header({ userProfile, onLogout }) {
         return () => clearInterval(interval)
     }, [])
 
-    // Display name: use profile name, or fallback to "Sentinel Admin"
-    const displayName = userProfile?.name || 'Sentinel Admin'
+    // Display name: use profile name, or fallback to "AEGIS Admin"
+    const displayName = userProfile?.name || 'AEGIS Admin'
 
     return (
         <header className="h-16 border-b border-slate-200 flex items-center justify-between px-8 bg-white/80 backdrop-blur-md z-40">

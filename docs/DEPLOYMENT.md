@@ -23,7 +23,7 @@ docker-compose down
 Edit `docker-compose.yml`:
 ```yaml
 environment:
-  - DATABASE_URL=postgresql://user:pass@db:5432/sentinel
+  - DATABASE_URL=postgresql://user:pass@db:5432/aegis
   - SECRET_KEY=${SECRET_KEY}
   - MODEL_PATH=./models/Phi-3.5-mini-instruct-Q4_K_M.gguf
 ```
@@ -58,8 +58,8 @@ Add environment variables in Railway dashboard.
 ssh root@your-droplet-ip
 
 # Clone repository
-git clone https://github.com/your-repo/sentinel-firewall
-cd sentinel-firewall
+git clone https://github.com/your-repo/aegis-firewall
+cd aegis-firewall
 
 # Run setup
 ./complete_setup.sh
@@ -129,30 +129,30 @@ apt install postgresql postgresql-contrib
 
 # Create database
 sudo -u postgres psql
-CREATE DATABASE sentinel_firewall;
-CREATE USER sentinel WITH PASSWORD 'your-password';
-GRANT ALL PRIVILEGES ON DATABASE sentinel_firewall TO sentinel;
+CREATE DATABASE aegis_firewall;
+CREATE USER aegis WITH PASSWORD 'your-password';
+GRANT ALL PRIVILEGES ON DATABASE aegis_firewall TO aegis;
 \q
 
 # Update .env
-DATABASE_URL=postgresql://sentinel:your-password@localhost:5432/sentinel_firewall
+DATABASE_URL=postgresql://aegis:your-password@localhost:5432/aegis_firewall
 ```
 
 ### 4. Process Management
 
 #### Using systemd
-Create `/etc/systemd/system/sentinel.service`:
+Create `/etc/systemd/system/aegis.service`:
 ```ini
 [Unit]
-Description=SENTINEL Firewall API
+Description=AEGIS Firewall API
 After=network.target
 
 [Service]
 Type=simple
 User=www-data
-WorkingDirectory=/var/www/sentinel-firewall
-Environment="PATH=/var/www/sentinel-firewall/venv/bin"
-ExecStart=/var/www/sentinel-firewall/venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000
+WorkingDirectory=/var/www/aegis-firewall
+Environment="PATH=/var/www/aegis-firewall/venv/bin"
+ExecStart=/var/www/aegis-firewall/venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000
 Restart=always
 
 [Install]
@@ -160,9 +160,9 @@ WantedBy=multi-user.target
 ```
 
 ```bash
-systemctl enable sentinel
-systemctl start sentinel
-systemctl status sentinel
+systemctl enable aegis
+systemctl start aegis
+systemctl status aegis
 ```
 
 ## Monitoring
@@ -175,7 +175,7 @@ GET /
 Returns:
 ```json
 {
-  "name": "SENTINEL Agentic Firewall",
+  "name": "AEGIS Agentic Firewall",
   "version": "2.0.0",
   "status": "operational"
 }
@@ -204,7 +204,7 @@ pip install prometheus-fastapi-instrumentator
 Run multiple instances behind load balancer:
 
 ```nginx
-upstream sentinel_backend {
+upstream aegis_backend {
     server 127.0.0.1:8000;
     server 127.0.0.1:8001;
     server 127.0.0.1:8002;
@@ -212,7 +212,7 @@ upstream sentinel_backend {
 
 server {
     location / {
-        proxy_pass http://sentinel_backend;
+        proxy_pass http://aegis_backend;
     }
 }
 ```
@@ -239,12 +239,12 @@ server {
 
 ### Backup Database
 ```bash
-pg_dump sentinel_firewall > backup.sql
+pg_dump aegis_firewall > backup.sql
 ```
 
 ### Restore Database
 ```bash
-psql sentinel_firewall < backup.sql
+psql aegis_firewall < backup.sql
 ```
 
 ### Backup Model
@@ -285,4 +285,4 @@ tar -czf models-backup.tar.gz models/
 
 - Documentation: `/docs` folder
 - Issues: GitHub Issues
-- Email: support@sentinel-firewall.com
+- Email: support@aegis-firewall.com

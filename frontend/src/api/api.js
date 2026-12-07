@@ -1,6 +1,6 @@
 /**
  * ============================================================
- * SENTINEL DASHBOARD — Centralized API Service
+ * AEGIS DASHBOARD — Centralized API Service
  * ============================================================
  * 
  * This module provides all the functions to communicate with the
@@ -33,7 +33,9 @@ const API_BASE = '/api/v1';
  * @returns {Promise<object>} Parsed JSON response
  */
 async function fetchJSON(url, options = {}) {
-    const headers = { 'Content-Type': 'application/json', ...options.headers };
+    const token = sessionStorage.getItem('aegis_token');
+    const authHeaders = token ? { 'X-API-Token': token } : {};
+    const headers = { 'Content-Type': 'application/json', ...authHeaders, ...options.headers };
     const response = await fetch(url, { ...options, headers });
     return { data: await response.json(), ok: response.ok, status: response.status };
 }
@@ -67,6 +69,49 @@ export async function getSystemStatus() {
     return fetchJSON(`${API_BASE}/system/status`);
 }
 
+export async function getSystemRules() {
+    return fetchJSON(`${API_BASE}/system/rules`);
+}
+
+export async function toggleRule(ruleId, enabled) {
+    return fetchJSON(`${API_BASE}/system/rules/${encodeURIComponent(ruleId)}/toggle`, {
+        method: 'POST',
+        body: JSON.stringify({ enabled }),
+    });
+}
+
+export async function getThreats(limit = 100, severity = null, hours = 24) {
+    const params = new URLSearchParams({ limit: String(limit), hours: String(hours) });
+    if (severity) params.set('severity', severity);
+    return fetchJSON(`${API_BASE}/threats?${params.toString()}`);
+}
+
+export async function deleteThreat(alertId) {
+    return fetchJSON(`${API_BASE}/threats/${encodeURIComponent(alertId)}`, {
+        method: 'DELETE',
+    });
+}
+
+export async function clearAllThreats() {
+    return fetchJSON(`${API_BASE}/threats`, {
+        method: 'DELETE',
+    });
+}
+
+export async function resetDatabase() {
+    return fetchJSON(`${API_BASE}/system/reset-db`, {
+        method: 'POST',
+    });
+}
+
+export async function regenerateApiKey() {
+    return fetchJSON(`${API_BASE}/auth/regenerate-key`, { method: 'POST' });
+}
+
+export async function revokeApiKey() {
+    return fetchJSON(`${API_BASE}/auth/revoke-key`, { method: 'POST' });
+}
+
 /**
  * Toggle the AI analysis tier on or off at runtime.
  * When turned on, the GGUF model will be loaded if not already loaded.
@@ -89,10 +134,10 @@ export async function toggleAI(enabled) {
  * @param {string} reason - Reason for whitelisting
  * @returns {Promise<object>} Success/failure response
  */
-export async function whitelistPayload(payload, reason = 'Manual user whitelist from dashboard') {
+export async function whitelistPayload(payload, reason = 'Manual user whitelist from dashboard', alertId = null) {
     return fetchJSON(`${API_BASE}/system/whitelist`, {
         method: 'POST',
-        body: JSON.stringify({ payload, reason }),
+        body: JSON.stringify({ payload, reason, alert_id: alertId }),
     });
 }
 
@@ -104,10 +149,10 @@ export async function whitelistPayload(payload, reason = 'Manual user whitelist 
  * @param {string} reason - Reason for quarantining
  * @returns {Promise<object>} Success/failure response
  */
-export async function quarantinePayload(payload, reason = 'Manual user quarantine from dashboard') {
+export async function quarantinePayload(payload, reason = 'Manual user quarantine from dashboard', alertId = null) {
     return fetchJSON(`${API_BASE}/system/quarantine`, {
         method: 'POST',
-        body: JSON.stringify({ payload, reason }),
+        body: JSON.stringify({ payload, reason, alert_id: alertId }),
     });
 }
 
@@ -148,7 +193,7 @@ export const register = (email, password) => {
  * @returns {Promise<object>} User profile data
  */
 export async function getUserProfile() {
-    const token = sessionStorage.getItem('sentinel_token');
+    const token = sessionStorage.getItem('aegis_token');
     return fetchJSON(`${API_BASE}/auth/me`, {
         headers: { 'X-API-Token': token || '' },
     });

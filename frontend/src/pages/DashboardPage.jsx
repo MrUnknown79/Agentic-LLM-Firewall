@@ -39,7 +39,7 @@ import InsightsView from '../views/InsightsView.jsx'
 import HistoryView from '../views/HistoryView.jsx'
 import SettingsView from '../views/SettingsView.jsx'
 import IntegrateView from '../views/IntegrateView.jsx'
-import { getSystemStatus, getUserProfile, analyzePayload, whitelistPayload, quarantinePayload } from '../api/api.js'
+import { getSystemStatus, getUserProfile, analyzePayload, whitelistPayload, quarantinePayload, getThreats } from '../api/api.js'
 
 export default function DashboardPage() {
     const navigate = useNavigate()
@@ -73,8 +73,40 @@ export default function DashboardPage() {
 
     /**
      * Fetch user profile on mount.
-     * Falls back to default "Sentinel Admin" if no token or fetch fails.
+     * Falls back to default "AEGIS Admin" if no token or fetch fails.
      */
+    const restoreHistory = useCallback(async () => {
+        try {
+            const { data, ok } = await getThreats(200, null, 8760)
+            if (ok && Array.isArray(data.threats)) {
+                const restored = data.threats.map((t) => ({
+                    id: t.id,
+                    title: t.threat_type || t.verdict || 'ANALYSIS',
+                    severity: (t.severity || 'SAFE').toUpperCase(),
+                    verdict: t.verdict || 'ALLOW',
+                    status: t.status || 'active',
+                    outcome: t.outcome || null,
+                    detection_method: t.detection_method || 'AEGIS_DETECTION',
+                    payload: t.payload || '',
+                    latency: '--',
+                    time: t.timestamp ? new Date(t.timestamp).toLocaleTimeString() : '',
+                    reasons: [],
+                    analysis: t.detection_method || 'Persisted from previous session.',
+                }))
+                setAuditTrail(restored)
+                const blockedCount = restored.filter((r) => r.verdict === 'BLOCKED').length
+                setStats({
+                    total: restored.length,
+                    blocked: blockedCount,
+                    safe: restored.length - blockedCount,
+                    totalLatency: 0,
+                })
+            }
+        } catch (err) {
+            console.error('History restore failed:', err)
+        }
+    }, [])
+
     useEffect(() => {
         const fetchProfile = async () => {
             try {
@@ -85,7 +117,8 @@ export default function DashboardPage() {
             }
         }
         fetchProfile()
-    }, [])
+        restoreHistory()
+    }, [restoreHistory])
 
     /**
      * Analyze a text payload through the firewall's detection engine.
@@ -100,16 +133,17 @@ export default function DashboardPage() {
 
         // Determine if this was blocked/flagged
         const isBlocked = data.verdict === 'BLOCKED' || data.verdict === 'FLAGGED'
-        const severity = data.severity || (isBlocked ? 'CRITICAL' : 'SAFE')
+        const severity = (data.severity || (isBlocked ? 'CRITICAL' : 'SAFE')).toUpperCase()
 
         // Create audit entry
         const entry = {
             id: 'EVT-' + Math.random().toString(36).substr(2, 6).toUpperCase(),
             title: data.threat_type || data.verdict || 'ANALYSIS',
             severity,
-            risk: data.risk_score !== undefined ? (data.risk_score * 100).toFixed(0) + '%' : '0%',
+            verdict: data.verdict || (isBlocked ? 'BLOCKED' : 'ALLOW'),
+            detection_method: data.detection_method || 'RULE_BASED',
             payload: text,
-            latency,
+            latency: data.latency_ms !== undefined ? data.latency_ms : latency,
             time: new Date().toLocaleTimeString(),
             reasons: data.policy_details?.blocked_reasons || [],
             analysis: data.details || 'Analysis performed via Two-Tier Security Engine.',
@@ -134,41 +168,57 @@ export default function DashboardPage() {
      * Whitelist the currently selected event's payload.
      * Removes it from the "dangerous" category by adding to trusted patterns.
      */
-    const handleWhitelist = useCallback(async () => {
-        if (!activeEventId) return
-        const log = auditTrail.find((l) => l.id === activeEventId)
+    const handleWhitelist = useCallback(async (targetId = null) => {
+        const idToUse = targetId || activeEventId
+        if (!idToUse) return
+        const log = auditTrail.find((l) => l.id === idToUse)
         if (!log) return
 
         try {
-            const { data } = await whitelistPayload(log.payload)
+            const { data } = await whitelistPayload(log.payload, 'Manual user whitelist from dashboard', log.id)
             if (data.status === 'success') {
                 setToast({ message: 'Pattern whitelisted successfully', type: 'success' })
-                setActiveEventId(null)
+                setAuditTrail((prev) =>
+                    prev.map((item) =>
+                        item.id === log.id
+                            ? { ...item, status: 'whitelisted', outcome: 'WHITELISTED', severity: 'SAFE', verdict: 'ALLOW' }
+                            : item
+                    )
+                )
+                restoreHistory()
             }
         } catch {
             setToast({ message: 'Failed to whitelist pattern', type: 'error' })
         }
-    }, [activeEventId, auditTrail])
+    }, [activeEventId, auditTrail, restoreHistory])
 
     /**
      * Quarantine the currently selected event's payload.
-     * Flags it for manual review in audit logs.
+     * Flags it for manual review in audit logs and persists QUARANTINED status.
      */
-    const handleQuarantine = useCallback(async () => {
-        if (!activeEventId) return
-        const log = auditTrail.find((l) => l.id === activeEventId)
+    const handleQuarantine = useCallback(async (targetId = null) => {
+        const idToUse = targetId || activeEventId
+        if (!idToUse) return
+        const log = auditTrail.find((l) => l.id === idToUse)
         if (!log) return
 
         try {
-            const { data } = await quarantinePayload(log.payload)
+            const { data } = await quarantinePayload(log.payload, 'Manual user quarantine from dashboard', log.id)
             if (data.status === 'success') {
                 setToast({ message: 'Payload quarantined for review', type: 'success' })
-                setActiveEventId(null)
+                setAuditTrail((prev) =>
+                    prev.map((item) =>
+                        item.id === log.id
+                            ? { ...item, status: 'quarantined', outcome: 'QUARANTINED' }
+                            : item
+                    )
+                )
+                restoreHistory()
             }
         } catch {
             setToast({ message: 'Failed to quarantine payload', type: 'error' })
         }
-    }, [activeEventId, auditTrail])
+    }, [activeEventId, auditTrail, restoreHistory])
 
     /**
      * Handle logout: clear session data and redirect to login
@@ -198,7 +248,14 @@ export default function DashboardPage() {
             case 'insights':
                 return <InsightsView stats={stats} />
             case 'history':
-                return <HistoryView auditTrail={auditTrail} />
+                return (
+                    <HistoryView
+                        auditTrail={auditTrail}
+                        onRefreshHistory={restoreHistory}
+                        onWhitelist={(id) => handleWhitelist(id)}
+                        onQuarantine={(id) => handleQuarantine(id)}
+                    />
+                )
             case 'settings':
                 return <SettingsView systemStatus={systemStatus} onStatusChange={setSystemStatus} />
             case 'integrate':

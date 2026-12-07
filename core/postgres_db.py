@@ -1,5 +1,5 @@
 """
-PostgreSQL Database Manager for Sentinel SaaS
+PostgreSQL Database Manager for AEGIS SaaS
 Handles high-concurrency cloud database operations for Supabase/Managed Postgres.
 """
 import psycopg2
@@ -60,7 +60,7 @@ class PostgresDatabaseManager:
                         threat_data.get("payload", ""),
                         threat_data.get("details", ""),
                         threat_data.get("verdict", "BLOCKED"),
-                        threat_data.get("detection_method", "SENTINEL_AI"),
+                        threat_data.get("detection_method", "AEGIS_AI"),
                         threat_data.get("latency_ms", 0.0)
                     ))
                     log_id = cur.fetchone()['id']

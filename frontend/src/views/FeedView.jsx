@@ -171,9 +171,13 @@ export default function FeedView({
                                         </p>
                                     </div>
                                 </div>
-                                <div className="text-right">
-                                    <p className="text-xs font-bold text-slate-700">{item.risk} Risk</p>
-                                    <span className="text-[10px] font-medium text-slate-400">{item.time}</span>
+                                <div className="text-right space-y-1">
+                                    <span className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider sev-${item.severity}`}>
+                                        {item.severity}
+                                    </span>
+                                    <p className="text-[10px] font-medium text-slate-400">
+                                        {item.latency}ms · {item.time}
+                                    </p>
                                 </div>
                             </div>
                         ))
@@ -234,8 +238,15 @@ export default function FeedView({
                                 </label>
                                 <div className="space-y-4">
                                     <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-100">
-                                        <span className="text-xs font-semibold text-slate-600">Risk Score</span>
-                                        <span className="text-sm font-bold">{activeEvent.risk}</span>
+                                        <span className="text-xs font-semibold text-slate-600">Severity &amp; Method</span>
+                                        <div className="flex items-center gap-2">
+                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase sev-${activeEvent.severity}`}>
+                                                {activeEvent.severity}
+                                            </span>
+                                            <span className="text-[11px] font-mono text-slate-500">
+                                                {activeEvent.detection_method || 'RULE_BASED'}
+                                            </span>
+                                        </div>
                                     </div>
 
                                     {/* Detection reasons (if any) or general analysis */}

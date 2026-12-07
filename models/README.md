@@ -1,4 +1,4 @@
-# SENTINEL Firewall Models
+# AEGIS Firewall Models
 
 ## Phi-3.5 Mini Instruct (Tier 2 - Fast AI)
 

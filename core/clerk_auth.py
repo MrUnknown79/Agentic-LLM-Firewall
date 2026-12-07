@@ -25,7 +25,7 @@ async def verify_clerk_token(auth: HTTPAuthorizationCredentials = Security(secur
     
     if not CLERK_JWT_KEY:
         logger.warning("CLERK_PEM_PUBLIC_KEY missing. Identity verification in standby.")
-        return {"sub": "local_dev_user", "name": "Sentinel Admin", "picture": "https://ui-avatars.com/api/?name=Sentinel"}
+        return {"sub": "local_dev_user", "name": "AEGIS Admin", "picture": "https://ui-avatars.com/api/?name=AEGIS"}
 
     try:
         # Decode and verify the JWT

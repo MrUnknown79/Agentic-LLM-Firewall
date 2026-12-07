@@ -50,12 +50,21 @@
             "parameters": {
                 "method": "POST",
                 "url": "http://localhost:8000/api/v1/analyze",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "X-API-Key",
+                            "value": "YOUR_AEGIS_API_KEY"
+                        }
+                    ]
+                },
                 "sendBody": true,
                 "contentType": "json",
                 "bodyParameters": {
                     "parameters": [
                         {
-                            "name": "text",
+                            "name": "payload",
                             "value": "={{ $json.user_prompt }}"
                         }
                     ]
@@ -148,12 +157,21 @@
             "parameters": {
                 "method": "POST",
                 "url": "http://localhost:8000/api/v1/analyze",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "X-API-Key",
+                            "value": "YOUR_AEGIS_API_KEY"
+                        }
+                    ]
+                },
                 "sendBody": true,
                 "contentType": "json",
                 "bodyParameters": {
                     "parameters": [
                         {
-                            "name": "text",
+                            "name": "payload",
                             "value": "={{ $json.llm_output }}"
                         }
                     ]

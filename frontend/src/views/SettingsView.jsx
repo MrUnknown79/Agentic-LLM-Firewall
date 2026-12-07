@@ -1,50 +1,62 @@
-/**
- * ============================================================
- * SettingsView — Rule Engine & AI Configuration
- * ============================================================
- * 
- * Displays the two-tier security configuration:
- * 
- * TIER 1: Rule-Based Detection (always enabled)
- *   Shows the 4 rule categories with their status:
- *   - SQL Injection: Enabled
- *   - Cross-Site Scripting (XSS): Enabled
- *   - Command Injection: Enabled
- *   - Jailbreak Detection: Enabled
- * 
- * TIER 2: AI Reasoning (Phi-3.5)
- *   - Toggle switch to enable/disable AI analysis at runtime
- *   - Shows loading state while model initializes
- *   - Displays model status: LOADED, MISSING, or DISABLED
- *   - Calls POST /api/v1/system/toggle-ai when toggled
- * 
- * Props:
- *   @param {object}   systemStatus  - From /api/v1/system/status
- *   @param {function} onStatusChange - Callback to update parent state
- * ============================================================
- */
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Loader2, RotateCcw } from 'lucide-react'
+import { toggleAI, getSystemStatus, getSystemRules, toggleRule, resetDatabase } from '../api/api.js'
 
-import { useState } from 'react'
-import { Loader2 } from 'lucide-react'
-import { toggleAI, getSystemStatus } from '../api/api.js'
+const SEV_COLOR = {
+    CRITICAL: 'text-rose-600 bg-rose-50',
+    HIGH: 'text-amber-600 bg-amber-50',
+    MEDIUM: 'text-yellow-700 bg-yellow-50',
+    LOW: 'text-blue-600 bg-blue-50',
+}
 
 export default function SettingsView({ systemStatus, onStatusChange }) {
+    const navigate = useNavigate()
     const [toggling, setToggling] = useState(false)
+    const [resetting, setResetting] = useState(false)
+    const [rules, setRules] = useState([])
+    const [selectedCategory, setSelectedCategory] = useState('ALL')
 
-    // Current AI state from backend
+    const handleResetDatabase = async () => {
+        if (!window.confirm('Reset the ENTIRE database (all users, API keys, and saved test history)? You will be redirected to Register.')) {
+            return
+        }
+        setResetting(true)
+        try {
+            const { ok } = await resetDatabase()
+            if (ok) {
+                sessionStorage.clear()
+                navigate('/login')
+            }
+        } catch (err) {
+            console.error('Database reset failed:', err)
+        } finally {
+            setResetting(false)
+        }
+    }
+
     const aiEnabled = systemStatus?.tier2_ai_enabled || false
     const aiActive = systemStatus?.tier2_ai_active || false
     const primaryModel = systemStatus?.primary_model || 'MISSING'
 
-    /**
-     * Toggle the AI tier on/off.
-     * Sends request to backend, then refreshes system status.
-     */
+    useEffect(() => {
+        const fetchRules = async () => {
+            try {
+                const { data, ok } = await getSystemRules()
+                if (ok && Array.isArray(data.rules)) {
+                    setRules(data.rules)
+                }
+            } catch (err) {
+                console.error('Failed to load rules:', err)
+            }
+        }
+        fetchRules()
+    }, [])
+
     const handleToggleAI = async () => {
         setToggling(true)
         try {
             await toggleAI(!aiEnabled)
-            // Refresh status after toggle
             const { data } = await getSystemStatus()
             onStatusChange(data)
         } catch (err) {
@@ -54,9 +66,23 @@ export default function SettingsView({ systemStatus, onStatusChange }) {
         }
     }
 
-    /**
-     * Determine the AI model status message shown below the toggle
-     */
+    const handleToggleRule = async (ruleId, currentEnabled) => {
+        try {
+            const { ok } = await toggleRule(ruleId, !currentEnabled)
+            if (ok) {
+                setRules((prev) =>
+                    prev.map((r) => (r.id === ruleId ? { ...r, enabled: !currentEnabled } : r))
+                )
+            }
+        } catch (err) {
+            console.error('Rule toggle failed:', err)
+        }
+    }
+
+    const categories = ['ALL', ...Array.from(new Set(rules.map((r) => r.owasp_category)))]
+    const filteredRules =
+        selectedCategory === 'ALL' ? rules : rules.filter((r) => r.owasp_category === selectedCategory)
+
     const getAIStatusText = () => {
         if (!aiEnabled) return 'AI Tier disabled by administrator.'
         if (aiActive) return `Primary judge loaded: ${primaryModel}`
@@ -69,46 +95,71 @@ export default function SettingsView({ systemStatus, onStatusChange }) {
         return 'text-[11px] font-bold text-amber-500 mt-2'
     }
 
-    /** Static rule categories — these are always enabled */
-    const ruleCategories = [
-        'SQL Injection',
-        'Cross-Site Scripting (XSS)',
-        'Command Injection',
-        'Jailbreak Detection',
-    ]
-
     return (
         <div className="flex-grow p-8 overflow-y-auto custom-scroll">
-            <div className="max-w-4xl mx-auto">
+            <div className="max-w-5xl mx-auto">
                 <h2 className="text-2xl font-bold text-slate-900 mb-8">Rule Engine Settings</h2>
 
                 <div className="space-y-6">
-                    {/* ===== TIER 1: Rule-Based Detection ===== */}
+                    {/* ===== TIER 1: OWASP LLM Top-10 Rule-Based Detection ===== */}
                     <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                        <div className="flex items-center justify-between mb-6">
+                        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
                             <div>
-                                <h3 className="font-bold text-slate-900">Tier 1: Rule-Based Detection</h3>
+                                <h3 className="font-bold text-slate-900">
+                                    Tier 1: OWASP LLM Top-10 Rule Engine ({rules.length} Rules)
+                                </h3>
                                 <p className="text-xs text-slate-500 mt-1">
-                                    Foundational pattern matching for known exploits.
+                                    Deterministic sub-5ms pattern matching loaded from policy/rules.yaml.
                                 </p>
                             </div>
-                            {/* Always-on toggle (visual only) */}
-                            <div className="w-12 h-6 bg-blue-600 rounded-full relative cursor-default">
-                                <div className="absolute right-1 top-1 w-4 h-4 bg-white rounded-full" />
-                            </div>
+                            <select
+                                value={selectedCategory}
+                                onChange={(e) => setSelectedCategory(e.target.value)}
+                                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none"
+                            >
+                                {categories.map((cat) => (
+                                    <option key={cat} value={cat}>
+                                        {cat === 'ALL' ? 'All OWASP Categories' : cat}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
 
-                        {/* Rule category cards */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {ruleCategories.map((rule) => (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {filteredRules.map((rule) => (
                                 <div
-                                    key={rule}
-                                    className="p-4 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between"
+                                    key={rule.id}
+                                    className="p-4 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between gap-3"
                                 >
-                                    <span className="text-sm font-medium text-slate-700">{rule}</span>
-                                    <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
-                                        Enabled
-                                    </span>
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-sm font-semibold text-slate-800 truncate">
+                                                {rule.name}
+                                            </span>
+                                            <span
+                                                className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase ${
+                                                    SEV_COLOR[rule.severity] || 'text-slate-600 bg-slate-100'
+                                                }`}
+                                            >
+                                                {rule.severity}
+                                            </span>
+                                        </div>
+                                        <p className="text-[10px] text-slate-400 mt-0.5 truncate">
+                                            {rule.owasp_category} · {rule.id}
+                                        </p>
+                                    </div>
+                                    <button
+                                        onClick={() => handleToggleRule(rule.id, rule.enabled)}
+                                        className={`w-10 h-5 rounded-full relative flex-shrink-0 transition-colors ${
+                                            rule.enabled ? 'bg-blue-600' : 'bg-slate-300'
+                                        }`}
+                                        title={rule.enabled ? 'Disable rule' : 'Enable rule'}
+                                    >
+                                        <div
+                                            className="absolute top-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-all"
+                                            style={{ left: rule.enabled ? '22px' : '2px' }}
+                                        />
+                                    </button>
                                 </div>
                             ))}
                         </div>
@@ -123,16 +174,16 @@ export default function SettingsView({ systemStatus, onStatusChange }) {
                             <div>
                                 <h3 className="font-bold text-slate-900">Tier 2: AI Reasoning (Phi-3.5)</h3>
                                 <p className="text-xs text-slate-500 mt-1">
-                                    Advanced semantic analysis for zero-day threats.
+                                    Semantic analysis for zero-day prompt injections and ambiguous payloads.
                                 </p>
                             </div>
 
-                            {/* AI toggle switch */}
                             <button
                                 onClick={handleToggleAI}
                                 disabled={toggling}
-                                className={`w-12 h-6 rounded-full relative transition-colors duration-300 ${aiEnabled ? 'bg-blue-600' : 'bg-slate-200'
-                                    }`}
+                                className={`w-12 h-6 rounded-full relative transition-colors duration-300 ${
+                                    aiEnabled ? 'bg-blue-600' : 'bg-slate-200'
+                                }`}
                             >
                                 <div
                                     className="absolute top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all duration-300"
@@ -141,7 +192,6 @@ export default function SettingsView({ systemStatus, onStatusChange }) {
                             </button>
                         </div>
 
-                        {/* Loading indicator (shown while model is initializing) */}
                         {aiEnabled && !aiActive && (
                             <div className="flex items-center gap-2 text-[10px] font-bold text-blue-600 animate-pulse mt-3">
                                 <Loader2 className="w-3 h-3 animate-spin" />
@@ -149,10 +199,27 @@ export default function SettingsView({ systemStatus, onStatusChange }) {
                             </div>
                         )}
 
-                        {/* Model status message */}
                         <p className={getAIStatusClass()}>
                             {toggling ? 'Checking system capabilities...' : getAIStatusText()}
                         </p>
+                    </div>
+
+                    {/* ===== DATABASE & SESSION RESET ===== */}
+                    <div className="bg-white p-6 rounded-2xl border border-rose-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h3 className="font-bold text-rose-700">Database &amp; Account Reset</h3>
+                            <p className="text-xs text-slate-500 mt-1">
+                                Clears all registered users, API keys, and saved test history so you can register fresh.
+                            </p>
+                        </div>
+                        <button
+                            onClick={handleResetDatabase}
+                            disabled={resetting}
+                            className="px-4 py-2.5 bg-rose-600 text-white rounded-xl text-xs font-bold hover:bg-rose-700 flex items-center gap-2 disabled:opacity-50"
+                        >
+                            <RotateCcw className={`w-3.5 h-3.5 ${resetting ? 'animate-spin' : ''}`} />
+                            {resetting ? 'Resetting...' : 'Reset Whole Database'}
+                        </button>
                     </div>
                 </div>
             </div>

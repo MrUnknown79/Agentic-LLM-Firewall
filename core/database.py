@@ -20,7 +20,7 @@ from core.postgres_db import pg_db_manager
 
 class DatabaseManager:
     """
-    Unified Database Manager for Sentinel.
+    Unified Database Manager for AEGIS.
     Supports Hybrid Mode:
     - SWITCH: Use PostgreSQL (Supabase) if DATABASE_URL is set.
     - FALLBACK: Use local SQLite for development.
@@ -110,12 +110,31 @@ class DatabaseManager:
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_alerts_severity ON alerts(severity)')
                 cursor.execute('CREATE INDEX IF NOT EXISTS idx_alerts_created ON alerts(created_at)')
                 
-                # Create users table
+                # Users table -> stores registered dashboard accounts and their n8n API keys
+                # Linked with: core/auth.py & app/api/v1/auth.py
                 cursor.execute('''
                     CREATE TABLE IF NOT EXISTS users (
                         email TEXT PRIMARY KEY,
                         password_hash TEXT NOT NULL,
                         api_key TEXT UNIQUE,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    )
+                ''')
+
+                # Training samples table -> saves every Tier-1 (Rule) and Tier-2 (AI) test run
+                # in a clean format so you can open firewall.db or export to fine-tune other AIs.
+                # Linked with: app/api/v1/analyze.py & data/training_data.jsonl
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS training_samples (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        payload TEXT NOT NULL,
+                        verdict TEXT NOT NULL,
+                        severity TEXT NOT NULL,
+                        threat_type TEXT NOT NULL,
+                        detection_method TEXT NOT NULL,
+                        confidence REAL NOT NULL,
+                        latency_ms REAL NOT NULL,
+                        chat_jsonl TEXT NOT NULL,
                         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                     )
                 ''')
@@ -260,6 +279,37 @@ class DatabaseManager:
         except Exception:
             return False
 
+    def save_training_sample(
+        self,
+        payload: str,
+        verdict: str,
+        severity: str,
+        threat_type: str,
+        detection_method: str,
+        confidence: float,
+        latency_ms: float,
+        chat_jsonl: str,
+    ) -> None:
+        """
+        Save one analyzed test run (from Tier-1 rules or Tier-2 AI) into SQLite/Postgres.
+        Linked with: app/api/v1/analyze.py & data/training_data.jsonl for fine-tuning.
+        """
+        ph = "%s" if self.use_postgres else "?"
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute(
+                    f"""
+                    INSERT INTO training_samples
+                    (payload, verdict, severity, threat_type, detection_method, confidence, latency_ms, chat_jsonl)
+                    VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})
+                    """,
+                    (payload, verdict, severity, threat_type, detection_method, confidence, latency_ms, chat_jsonl),
+                )
+                conn.commit()
+        except Exception as e:
+            logger.error(f"Failed to save training sample: {e}")
+
 
 # Global database manager instance
 db_manager = DatabaseManager()
@@ -270,6 +320,8 @@ def get_db():
     Get a database connection (Hybrid compatibility function).
     """
     if db_manager.use_postgres:
+        import psycopg2
+        from psycopg2.extras import RealDictCursor
         return psycopg2.connect(pg_db_manager.connection_url, cursor_factory=RealDictCursor)
     
     conn = sqlite3.connect(

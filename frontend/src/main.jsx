@@ -1,6 +1,6 @@
 /**
  * ============================================================
- * SENTINEL DASHBOARD — React Entry Point
+ * AEGIS DASHBOARD — React Entry Point
  * ============================================================
  * 
  * This is the root entry point of the React application.

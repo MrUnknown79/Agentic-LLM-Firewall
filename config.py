@@ -6,8 +6,8 @@ and environment variable support.
 """
 
 import os
-from typing import Optional
-from dataclasses import dataclass
+from typing import Optional, List
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -33,6 +33,13 @@ class APIConfig:
     max_request_size: int = 1048576  # 1MB
     rate_limit_requests: int = 100
     rate_limit_window: int = 60  # seconds
+    allowed_origins: List[str] = field(
+        default_factory=lambda: [
+            o.strip()
+            for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000").split(",")
+            if o.strip()
+        ]
+    )
     
     def validate(self) -> None:
         """Validate API configuration."""
@@ -50,8 +57,8 @@ class SecurityConfig:
     max_input_length: int = 10000
     max_payload_display: int = 200
     alert_id_pattern: str = r'^SGNL-[A-F0-9]{6}$'
-    allowed_severities: tuple = ('CRITICAL', 'HIGH', 'MEDIUM', 'LOW')
-    dashboard_password: str = "hamza123"
+    allowed_severities: tuple = ('CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'SAFE')
+    dashboard_password: str = field(default_factory=lambda: os.getenv("DASHBOARD_PASSWORD", ""))
     
     def validate(self) -> None:
         """Validate security configuration."""
@@ -65,10 +72,10 @@ class SecurityConfig:
 class LLMConfig:
     """LLM model configuration settings."""
     enabled: bool = True  # Restored after plan approval
-    model_repo: str = "TheBloke/Mistral-7B-Instruct-v0.2-GGUF"
-    model_file: str = "mistral-7b-instruct-v0.2.Q4_K_M.gguf"
+    model_repo: str = "bartowski/Phi-3.5-mini-instruct-GGUF"
+    model_file: str = "Phi-3.5-mini-instruct-Q4_K_M.gguf"
     context_length: int = 512
-    num_threads: int = 1
+    num_threads: int = 4
     max_tokens: int = 256
     temperature: float = 0.1
     fine_tuned_dir: str = "fine_tuned_weights"
